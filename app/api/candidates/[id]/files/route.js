@@ -1,18 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import {
-	CANDIDATE_ATTACHMENT_MAX_BYTES,
-	isAllowedCandidateAttachmentContentType,
-	isAllowedCandidateAttachmentFileName
-} from '@/lib/candidate-attachment-options';
-import {
-	buildCandidateAttachmentStorageKey,
-	uploadObjectBuffer
-} from '@/lib/object-storage';
-import { deriveResumeSearchTextFromBuffer } from '@/lib/candidate-resume-search';
+import { fileValidationError, saveCandidateAttachment } from '@/lib/candidate-attachments';
 import { AccessControlError, ensureScopedEntityAccess, getActingUser } from '@/lib/access-control';
-import { logCreate } from '@/lib/audit-log';
-import { createRecordId } from '@/lib/record-id';
 import { parseRouteId, ValidationError } from '@/lib/request-validation';
 import { enforceMutationThrottle } from '@/lib/mutation-throttle';
 
@@ -37,29 +26,6 @@ function handleError(error, fallbackMessage) {
 	}
 
 	return NextResponse.json({ error: fallbackMessage }, { status: 500 });
-}
-
-function fileValidationError(file) {
-	if (!file || typeof file.arrayBuffer !== 'function') {
-		return 'Upload a file.';
-	}
-
-	if (!file.name || !isAllowedCandidateAttachmentFileName(file.name)) {
-		return 'Unsupported file type.';
-	}
-	if (!isAllowedCandidateAttachmentContentType(file.name, file.type)) {
-		return 'Unsupported file content type.';
-	}
-
-	if (file.size <= 0) {
-		return 'File is empty.';
-	}
-
-	if (file.size > CANDIDATE_ATTACHMENT_MAX_BYTES) {
-		return `File exceeds ${Math.floor(CANDIDATE_ATTACHMENT_MAX_BYTES / (1024 * 1024))} MB limit.`;
-	}
-
-	return '';
 }
 
 async function getCandidates_id_filesHandler(req, { params }) {
@@ -107,66 +73,8 @@ async function postCandidates_id_filesHandler(req, { params }) {
 			return NextResponse.json({ error: validationError }, { status: 400 });
 		}
 
-		const buffer = Buffer.from(await file.arrayBuffer());
-		const resumeSearchText = isResume
-			? await deriveResumeSearchTextFromBuffer({
-					buffer,
-					fileName: file.name,
-					contentType: file.type
-				})
-			: '';
-		const storageKey = buildCandidateAttachmentStorageKey(candidateId, file.name);
-		const uploaded = await uploadObjectBuffer({
-			key: storageKey,
-			body: buffer,
-			contentType: file.type || 'application/octet-stream'
-		});
-
-		const attachment = await prisma.$transaction(async (tx) => {
-			if (isResume) {
-				await tx.candidateAttachment.updateMany({
-					where: {
-						candidateId,
-						isResume: true
-					},
-					data: {
-						isResume: false
-					}
-				});
-				await tx.candidate.update({
-					where: { id: candidateId },
-					data: { resumeSearchText: resumeSearchText || null }
-				});
-			}
-
-			return tx.candidateAttachment.create({
-				data: {
-					recordId: createRecordId('CandidateAttachment'),
-					candidateId,
-					fileName: file.name,
-					isResume,
-					contentType: file.type || null,
-					sizeBytes: file.size,
-					storageProvider: uploaded.storageProvider,
-					storageBucket: uploaded.storageBucket,
-					storageKey: uploaded.storageKey,
-					uploadedByUserId: actingUser?.id || null
-				},
-				include: {
-					uploadedByUser: {
-						select: { id: true, firstName: true, lastName: true, email: true, isActive: true }
-					}
-				}
-			});
-		});
-			await logCreate({
-				actorUserId: actingUser?.id,
-				entityType: 'CANDIDATE_ATTACHMENT',
-				entity: attachment,
-				metadata: { candidateId }
-			});
-
-			return NextResponse.json(attachment, { status: 201 });
+		const attachment = await saveCandidateAttachment({ candidateId, actorId: actingUser.id, file, isResume });
+		return NextResponse.json(attachment, { status: 201 });
 	} catch (error) {
 		return handleError(error, 'Failed to upload file.');
 	}

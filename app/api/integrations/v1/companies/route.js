@@ -34,6 +34,7 @@ export async function GET(request) {
 	const recordId = params.get('recordId')?.trim() || '';
 	const query = params.get('q')?.trim() || '';
 	const postalCode = params.get('postalCode');
+	const contactsAfter = params.get('contactsAfter');
 	if (postalCode !== null) {
 		if (!/^\d{5}$/.test(postalCode)) return error('Enter a five-digit ZIP code.', 400);
 		const { city, state } = await withInferredCityStateFromZip(prisma, { zipCode: postalCode });
@@ -41,6 +42,10 @@ export async function GET(request) {
 	}
 	if (recordId.length > 100 || query.length > 100) {
 		return NextResponse.json({ error: 'Search is too long.' }, { status: 400, headers });
+	}
+
+	if (contactsAfter !== null && (!recordId || !/^\d{1,10}$/.test(contactsAfter) || Number(contactsAfter) > 2147483647)) {
+		return error('Invalid contact cursor.', 400);
 	}
 
 	if (recordId) {
@@ -52,12 +57,30 @@ export async function GET(request) {
 			return NextResponse.json({ error: 'Company is unavailable.' }, { status: 404, headers });
 		}
 		const contacts = await prisma.contact.findMany({
-			where: addScopeToWhere({ clientId: company.id }, scope),
+			where: addScopeToWhere({ clientId: company.id, ...(contactsAfter !== null ? { id: { gt: Number(contactsAfter) } } : {}) }, scope),
 			select: contactFields,
-			orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
-			take: 100
+			orderBy: contactsAfter !== null ? { id: 'asc' } : [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
+			take: contactsAfter !== null ? 101 : 100
 		});
-		return NextResponse.json({ company, contacts }, { headers });
+		const page = contacts.slice(0, 100);
+		let available = page;
+		if (contactsAfter !== null) {
+			const archived = await prisma.archivedEntity.findMany({
+				where: { OR: [
+					{ entityType: 'CLIENT', entityId: company.id },
+					{ entityType: 'CONTACT', entityId: { in: page.map((contact) => contact.id) } }
+				] },
+				select: { entityType: true, entityId: true }
+			});
+			if (archived.some(({ entityType }) => entityType === 'CLIENT')) return error('Company is unavailable.', 404);
+			const archivedContacts = new Set(archived.map(({ entityId }) => entityId));
+			available = page.filter(({ id }) => !archivedContacts.has(id));
+		}
+		return NextResponse.json({
+			company, contacts: available, contactReconciliation: true,
+			writesEnabled: user.writesEnabled,
+			nextContactsCursor: contacts.length > 100 ? String(page.at(-1).id) : null
+		}, { headers });
 	}
 
 	const pageSize = 25;
@@ -84,9 +107,10 @@ const handoffInput = z.object({
 	viewerRef: z.string().trim().min(1).max(100).optional(),
 	name: z.string().trim().min(1).max(160), industry: z.string().max(120),
 	city: z.string().max(100), state: z.string().max(100), zipCode: z.string().max(25), website: z.string().max(400), address: z.string().max(191).optional(), phone: z.string().max(60).optional(),
-	contacts: z.array(contactInput).max(25)
+	contacts: z.array(contactInput).max(25), contactsOnly: z.literal(true).optional()
 }).refine(({ contacts }) => new Set(contacts.map((contact) => contact.ref)).size === contacts.length,
-	'Each selected contact must be unique.');
+	'Each selected contact must be unique.')
+	.refine(({ contactsOnly, hireRef }) => !contactsOnly || !!hireRef, 'Contact reconciliation requires a linked company.');
 
 class HandoffError extends Error {
 	constructor(message, status = 409) {
@@ -159,11 +183,15 @@ export async function POST(request) {
 					select: { ...companyFields, divisionId: true }
 				});
 				await audit(tx, user, 'CLIENT', company.id, 'CREATE');
-			} else if (!['Active', 'Active + Verified'].includes(company.status)) {
+			} else if (!input.contactsOnly && !['Active', 'Active + Verified'].includes(company.status)) {
 				company = await tx.client.update({
 					where: { id: company.id }, data: { status: 'Active' }, select: { ...companyFields, divisionId: true }
 				});
 				await audit(tx, user, 'CLIENT', company.id, 'UPDATE');
+			}
+
+			if (input.contactsOnly && await tx.archivedEntity.findFirst({ where: { entityType: 'CLIENT', entityId: company.id }, select: { entityId: true } })) {
+				throw new HandoffError('The linked Hire Gnome company is unavailable.', 404);
 			}
 
 			const contacts = [];
@@ -205,6 +233,9 @@ export async function POST(request) {
 						select: contactFields
 					});
 					await audit(tx, user, 'CONTACT', contact.id, 'CREATE');
+				}
+				if (input.contactsOnly && await tx.archivedEntity.findFirst({ where: { entityType: 'CONTACT', entityId: contact.id }, select: { entityId: true } })) {
+					throw new HandoffError('A matching Hire Gnome contact is archived. Restore it before reconciling.', 409);
 				}
 				if (contactIds.has(contact.id)) throw new HandoffError('Two selected contacts match the same Hire Gnome contact.');
 				contactIds.add(contact.id);

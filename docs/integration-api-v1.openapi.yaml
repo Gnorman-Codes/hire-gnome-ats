@@ -661,10 +661,155 @@ paths:
         '429': {"$ref":"#/components/responses/Error"}
         '500': {"$ref":"#/components/responses/Error"}
         '503': {"$ref":"#/components/responses/Error"}
+  /clients/{recordId}/notes:
+    parameters: [{"$ref":"#/components/parameters/RecordId"}]
+    get:
+      summary: List standalone client notes, newest first
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200': {"$ref":"#/components/responses/NotePage"}
+        default: {"$ref":"#/components/responses/Error"}
+    post:
+      summary: Create a standalone client note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              additionalProperties: false
+              properties:
+                content: {type: string, minLength: 1, maxLength: 12000}
+      responses:
+        '201': {"$ref":"#/components/responses/CreatedNote"}
+        default: {"$ref":"#/components/responses/Error"}
+  /contacts/{recordId}/notes:
+    parameters: [{"$ref":"#/components/parameters/RecordId"}]
+    get:
+      summary: List standalone contact notes, newest first
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200': {"$ref":"#/components/responses/NotePage"}
+        default: {"$ref":"#/components/responses/Error"}
+    post:
+      summary: Create a standalone contact note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              additionalProperties: false
+              properties:
+                content: {type: string, minLength: 1, maxLength: 12000}
+      responses:
+        '201': {"$ref":"#/components/responses/CreatedNote"}
+        default: {"$ref":"#/components/responses/Error"}
+  /candidates/{recordId}/notes:
+    parameters: [{"$ref":"#/components/parameters/RecordId"}]
+    get:
+      summary: List standalone candidate notes, newest first
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200': {"$ref":"#/components/responses/NotePage"}
+        default: {"$ref":"#/components/responses/Error"}
+    post:
+      summary: Create a standalone candidate note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              additionalProperties: false
+              properties:
+                content: {type: string, minLength: 1, maxLength: 12000}
+      responses:
+        '201': {"$ref":"#/components/responses/CreatedNote"}
+        default: {"$ref":"#/components/responses/Error"}
+  /candidates/{recordId}/resume:
+    parameters: [{"$ref":"#/components/parameters/RecordId"}]
+    get:
+      summary: Get metadata for a candidate's primary résumé
+      responses:
+        '200': {"$ref":"#/components/responses/ResumeMetadata"}
+        default: {"$ref":"#/components/responses/Error"}
+    post:
+      summary: Upload and label a primary résumé for an existing candidate
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201': {"$ref":"#/components/responses/ResumeMetadata"}
+        default: {"$ref":"#/components/responses/Error"}
+  /candidates/{recordId}/resume/{fileRecordId}:
+    parameters:
+    - "$ref": "#/components/parameters/RecordId"
+    - {name: fileRecordId, in: path, required: true, schema: {type: string}}
+    get:
+      summary: Download the candidate's primary résumé
+      responses:
+        '200':
+          description: Résumé file
+          content:
+            '*/*':
+              schema: {type: string, format: binary}
+        default: {"$ref":"#/components/responses/Error"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer}
   responses:
+    NotePage:
+      description: Standalone notes and pagination cursor
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items: {"$ref":"#/components/schemas/StandaloneNote"}
+              page: {"$ref":"#/components/schemas/Page"}
+    CreatedNote:
+      description: Created note
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: {"$ref":"#/components/schemas/StandaloneNote"}
+    ResumeMetadata:
+      description: Primary résumé metadata
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  recordId: {type: string}
+                  fileName: {type: string}
+                  contentType: {type: [string, 'null']}
+                  sizeBytes: {type: integer}
+                  createdAt: {type: string, format: date-time}
+                  updatedAt: {type: string, format: date-time}
+                  downloadPath: {type: string}
     Error:
       description: Request failed
       content:
@@ -691,6 +836,14 @@ components:
         format: date-time
     RecordId: {"name":"recordId","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Short"}}
   schemas:
+    StandaloneNote:
+      type: object
+      properties:
+        recordId: {type: string}
+        content: {type: string}
+        noteType: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
     Short: {"type":"string","minLength":1,"maxLength":191}
     NullableShort: {"type":["string","null"],"maxLength":191}
     Long: {"type":["string","null"],"maxLength":12000}

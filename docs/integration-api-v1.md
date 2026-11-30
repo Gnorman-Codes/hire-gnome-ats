@@ -103,4 +103,20 @@ response has a `data` array and `page.nextCursor`. See the
 Treat documented v1 fields and behavior as the upgrade contract. Clients should
 tolerate additive fields and error codes. Breaking changes require a new major
 API version. This version covers the resources above. Interviews, placements,
-notes and activities endpoints, webhooks, and mailbox sync are separate work.
+activity endpoints, webhooks, and mailbox sync are separate work.
+
+## Standalone notes
+
+Use GET and POST on `/candidates/{recordId}/notes`, `/contacts/{recordId}/notes`,
+or `/clients/{recordId}/notes`. A POST with `{"content":"Followed up about the role."}`
+creates a manual note in the same timeline the recruiter sees. GET returns newest notes
+first and accepts `limit` and `cursor`. Notes on linked clients and contacts are available
+in Closer Gnome through its existing Hire Gnome notes view.
+
+## Candidate résumés
+
+POST a multipart form with one `file` to `/candidates/{recordId}/resume` using a read/write
+key. The upload becomes the primary résumé. The previous file remains on the candidate
+as an attachment. Use GET on the same path to retrieve the current résumé’s filename,
+content type, size, and `downloadPath`. Fetch that path using the same bearer credentials.
+The download returns 404 if that file is no longer the candidate’s primary résumé.
