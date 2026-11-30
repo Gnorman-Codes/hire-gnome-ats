@@ -1,22 +1,20 @@
 # Hire Gnome Integration API v1
 
-The API lives at `https://your-hire-gnome.example/api/v1` on your installation.
+Add `/api/v1` to the URL you use to open Hire Gnome. For example, if your
+installation is at `https://ats.example.com`, your API base URL is
+`https://ats.example.com/api/v1`.
 Use a dedicated credential for each integration. The browser API and the
 Closer Gnome connection have separate authentication.
 
 ## Manage API keys
 
-In Hire Gnome, open **Admin Area → API Keys**. Name the key, select the director
+Sign in to your Hire Gnome installation as an administrator and open **Admin Area → API Keys**. Name the key, select the director
 or recruiter account it should use, then choose **Read Only** or **Read and Write**.
 Select **Create Key** and copy the API key and base URL into your integration.
 Store the key in your integration’s secret store. Hire Gnome shows it once.
 
 To replace a key, create a new one and confirm it works in your integration
 before selecting **Revoke Key** beside the old key.
-
-On the public demo, the shared admin can create and revoke keys for the demo
-recruiter. Keys are cleared when that recruiter is recreated during a
-scheduled demo reset.
 
 Use an active director or recruiter assigned to a division. Their account must
 have completed any required password change. Each request includes
