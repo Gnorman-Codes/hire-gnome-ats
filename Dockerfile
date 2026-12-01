@@ -1,12 +1,17 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:20-bookworm-slim AS development-dependencies
+FROM node:24-bookworm-slim AS base
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends openssl \
+	&& rm -rf /var/lib/apt/lists/*
+
+FROM base AS development-dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 RUN npm ci
 
-FROM node:20-bookworm-slim AS builder
+FROM base AS builder
 WORKDIR /app
 ENV NODE_ENV=production
 ENV SKIP_SYSTEM_SETTINGS_DB_DURING_BUILD=true
@@ -14,13 +19,13 @@ COPY --from=development-dependencies /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:20-bookworm-slim AS production-dependencies
+FROM base AS production-dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 RUN npm ci --omit=dev
 
-FROM node:20-bookworm-slim AS runner
+FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

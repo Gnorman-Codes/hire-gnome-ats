@@ -37,7 +37,7 @@ function getWebhookSecret(req) {
 
 function isAuthorized(req) {
 	const configuredSecret = String(process.env.POSTMARK_INBOUND_WEBHOOK_SECRET || '').trim();
-	if (!configuredSecret) return true;
+	if (!configuredSecret) return false;
 	return getWebhookSecret(req) === configuredSecret;
 }
 

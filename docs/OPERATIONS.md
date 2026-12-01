@@ -218,7 +218,7 @@ Endpoint:
 
 Authentication:
 - Public route by default.
-- If `POSTMARK_INBOUND_WEBHOOK_SECRET` is set, pass it either:
+- Set `POSTMARK_INBOUND_WEBHOOK_SECRET` and pass it either (requests are rejected when it is unset):
 	- as query string: `/api/inbound/postmark?secret=...`
 	- or header: `x-webhook-secret: ...`
 

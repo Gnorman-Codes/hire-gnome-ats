@@ -46,6 +46,15 @@
 		"demo:reset:seed-only": "node scripts/demo-reset.js --mode=seed --preserve-settings=true",
 		"demo:reset:loop": "node scripts/demo-reset-loop.js"
 	},
+	"overrides": {
+		"@prisma/config": {
+			"deepmerge-ts": "^8.0.2",
+			"effect": "^3.22.5"
+		},
+		"exceljs": {
+			"uuid": "^11.1.1"
+		}
+	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1010.0",
 		"@botpoison/browser": "^0.3.0",
@@ -57,7 +66,7 @@
 		"mammoth": "^1.12.0",
 		"mysql2": "^3.20.0",
 		"next": "^16.1.7",
-		"nodemailer": "^8.0.2",
+		"nodemailer": "^10.6.2",
 		"pdf-parse": "^2.4.5",
 		"prisma": "^6.19.3",
 		"react": "^19.2.4",
@@ -65,6 +74,6 @@
 		"react-markdown": "^10.1.0",
 		"remark-gfm": "^4.0.1",
 		"word-extractor": "^1.0.4",
-		"zod": "^3.25.76"
+		"zod": "^4.6.7"
 	}
 }
