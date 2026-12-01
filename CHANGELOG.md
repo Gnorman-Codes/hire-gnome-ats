@@ -5,6 +5,9 @@ This changelog captures the main recent product-facing changes shipped in Hire G
 ## [Unreleased]
 
 #### Added
+- Integration API: incremental note and attachment reads, access to historical candidate attachments, owner modification timestamps, and a separately authorized administrator export endpoint.
+- Closer Gnome administration: choose a division-restricted integration account, rotate its token without changing scope, and explicitly revoke access.
+- Inbound email: reject Postmark requests when the webhook secret is unset and recognize forwarded PDF résumés from their contents.
 - Bulk resume upload: a new `Candidates → Bulk Upload` page and `POST /api/candidates/bulk-upload` endpoint accept up to 25 PDF/DOC/DOCX resumes at once, parse each into a candidate profile (name, email, phone, skills, experience, and searchable resume text), attach the source file, and return a per-file summary of created/duplicate/skipped/failed results. Files without a detectable email are reported as skipped rather than creating placeholder records. Resume parsing reuses the existing OpenAI parser with the deterministic fallback, so it works with or without an AI key.
 
 #### Changed

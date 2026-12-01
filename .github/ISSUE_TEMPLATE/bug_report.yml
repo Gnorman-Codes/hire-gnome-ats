@@ -41,4 +41,4 @@ body:
     attributes:
       label: Environment
       description: OS, Node version, browser, DB mode (local/docker).
-      placeholder: "macOS 14, Node 20.12, Chrome 124, Docker MySQL"
+      placeholder: "macOS, Node 24, Chrome, Docker MySQL"

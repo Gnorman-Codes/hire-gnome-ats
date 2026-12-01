@@ -3,7 +3,7 @@
 ![Hire Gnome](https://hiregnome.com/gnome_banner.png?v=2)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
-[![Node](https://img.shields.io/badge/Node-20.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/Node-24.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma)](https://www.prisma.io/)
 [![MySQL](https://img.shields.io/badge/MySQL-8+-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 
@@ -118,7 +118,7 @@ The default Navy theme, shown with demo data.
 ## Quick Start
 
 ### Prerequisites
-- Node.js `20.x` (see `.nvmrc`)
+- Node.js `24.x` (see `.nvmrc`; also used by the production Docker image and CI)
 - npm `10+`
 - MySQL `8+` (local install or Docker)
 
@@ -712,7 +712,7 @@ or replaced promptly.
 ## Troubleshooting
 
 ### `Unexpected token .` from Prisma CLI
-You are running an old Node version. Use Node `20.x`, reinstall dependencies, rerun command.
+You are running an old Node version. Use Node `24.x`, reinstall dependencies, rerun the command.
 
 ### `migration ... was modified after it was applied`
 Your local migration history drifted. For local development only:

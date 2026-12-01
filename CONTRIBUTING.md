@@ -3,7 +3,7 @@
 Thanks for contributing to Hire Gnome ATS.
 
 ## Prerequisites
-- Node.js `20.x` (see `.nvmrc`)
+- Node.js `24.x` (see `.nvmrc`)
 - npm `10+`
 - MySQL `8+` (local) or Docker (`docker-compose.dev.yml`)
 
