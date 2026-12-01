@@ -37,7 +37,7 @@ records the credential and its bound user on each write.
 | Job orders | GET /job-orders | GET /job-orders/{recordId} | POST /job-orders | PATCH /job-orders/{recordId} |
 | Submissions | GET /submissions | GET /submissions/{recordId} | POST /submissions | PATCH /submissions/{recordId} |
 
-- `GET /owners` lists the active users you can assign, with their record IDs.
+- `GET /owners` lists the active users you can assign, with their record IDs and creation and modification timestamps.
 - `POST /candidates/upsert` matches a normalized email within scope. It
   returns 201 on create and 200 on update. On create it requires the same fields
   as POST /candidates. A record with the same email outside scope or in the

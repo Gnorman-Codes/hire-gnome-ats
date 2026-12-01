@@ -26,6 +26,8 @@ const { randomUUID } = require('node:crypto');
 		const reader = await issue(false);
 		const auth = (token) => ({ authorization: `Bearer ${token}` });
 		const tag = randomUUID();
+		const owners = await (await fetch(`${base}/api/v1/owners`, { headers: auth(reader) })).json();
+		assert.ok(owners.data.every((owner) => owner.createdAt && owner.updatedAt));
 		const created = await fetch(`${base}/api/v1/candidates`, { method: 'POST', headers: { ...auth(writer), 'content-type': 'application/json' },
 			body: JSON.stringify({ firstName: 'API', lastName: 'Fixture', email: `fixture.${tag}@example.test`, mobile: '2125550101',
 				source: 'Referral', currentJobTitle: 'Engineer', currentEmployer: 'Example', ownerRecordId: user.recordId }) });
