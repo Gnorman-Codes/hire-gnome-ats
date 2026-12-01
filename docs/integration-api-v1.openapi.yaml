@@ -736,6 +736,42 @@ paths:
       responses:
         '201': {"$ref":"#/components/responses/CreatedNote"}
         default: {"$ref":"#/components/responses/Error"}
+  /export:
+    get:
+      summary: Download the full administrator data export
+      description: Requires the separate DATA_EXPORT_API_TOKEN, not a recruiter API key. Disabled when unset.
+      parameters:
+      - {name: format, in: query, schema: {type: string, enum: [json, ndjson, zip]}}
+      - {name: dateFrom, in: query, schema: {type: string}}
+      - {name: dateTo, in: query, schema: {type: string}}
+      - {name: includeAuditLogs, in: query, schema: {type: boolean}}
+      - {name: includeApiErrorLogs, in: query, schema: {type: boolean}}
+      responses:
+        '200': {description: Administrator data export}
+        '401': {description: Export credential missing or invalid}
+  /candidates/{recordId}/attachments:
+    parameters: [{"$ref":"#/components/parameters/RecordId"}]
+    get:
+      summary: List all candidate attachments, including previous resumes
+      parameters:
+      - {"$ref":"#/components/parameters/Limit"}
+      - {"$ref":"#/components/parameters/Cursor"}
+      responses:
+        '200': {description: Attachment metadata and pagination cursor}
+        default: {"$ref":"#/components/responses/Error"}
+  /candidates/{recordId}/attachments/{fileRecordId}:
+    parameters:
+    - {"$ref":"#/components/parameters/RecordId"}
+    - {name: fileRecordId, in: path, required: true, schema: {type: string}}
+    get:
+      summary: Download a candidate attachment
+      responses:
+        '200':
+          description: Attachment bytes
+          content:
+            '*/*':
+              schema: {type: string, format: binary}
+        default: {"$ref":"#/components/responses/Error"}
   /candidates/{recordId}/resume:
     parameters: [{"$ref":"#/components/parameters/RecordId"}]
     get:

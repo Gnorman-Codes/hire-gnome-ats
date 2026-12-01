@@ -135,6 +135,7 @@ function buildEnvironment(config, resolved, configPath, outputPath) {
 		AUTH_SESSION_SECRET: config.secrets.authSession,
 		CLIENT_PORTAL_SECRET: config.secrets.clientPortal,
 		RATE_LIMIT_SECRET: config.secrets.rateLimit,
+		DATA_EXPORT_API_TOKEN: cleanString(config.secrets?.dataExportApiToken),
 		BOOTSTRAP_ADMIN_ENABLED: String(resolved.adminEnabled),
 		BOOTSTRAP_ADMIN_FIRST_NAME: cleanString(config.admin?.firstName),
 		BOOTSTRAP_ADMIN_LAST_NAME: cleanString(config.admin?.lastName),

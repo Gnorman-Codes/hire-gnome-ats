@@ -122,6 +122,39 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 		source: 'Referral', currentJobTitle: 'Engineer', currentEmployer: 'Example Inc', status: 'in_review'
 	});
 	assert.equal(candidate.email, email.toLowerCase());
+	assert.ok(candidate.updatedAt, 'Candidate exposes a modification timestamp');
+	assert.equal((await call('candidates?updatedSince=2099-01-01T00%3A00%3A00Z')).data.length, 0);
+	await call('candidates?updatedSince=not-a-date', { expected: 400 });
+	async function uploadResume(contents, name) {
+		const form = new FormData();
+		form.append('file', new Blob([contents], { type: 'text/plain' }), name);
+		const res = await fetch(new URL(`/api/v1/candidates/${candidate.recordId}/resume`, app), {
+			method: 'POST', headers: { Authorization: `Bearer ${writer.token}` }, body: form
+		});
+		assert.equal(res.status, 201);
+		return (await res.json()).data;
+	}
+	const oldResume = await uploadResume('Earlier synthetic resume', 'previous.txt');
+	const newResume = await uploadResume('Current synthetic resume', 'current.txt');
+	const attachments = await call(`candidates/${candidate.recordId}/attachments?limit=1`, { key: reader });
+	assert.equal(attachments.data[0].recordId, newResume.recordId);
+	assert.equal(attachments.data[0].isResume, true);
+	assert.ok(attachments.page.nextCursor);
+	const older = await call(`candidates/${candidate.recordId}/attachments?limit=1&cursor=${attachments.page.nextCursor}`, { key: reader });
+	assert.equal(older.data[0].recordId, oldResume.recordId);
+	assert.equal(older.data[0].isResume, false);
+	const download = await fetch(new URL(older.data[0].downloadPath, app), { headers: { Authorization: `Bearer ${reader.token}` } });
+	assert.equal(download.status, 200);
+	assert.equal(await download.text(), 'Earlier synthetic resume');
+	assert.equal((await fetch(new URL(older.data[0].downloadPath, app), { headers: { Authorization: `Bearer ${outsider.token}` } })).status, 404);
+	await call(`candidates/${candidate.recordId}/attachments`, { key: outsider, expected: 404 });
+	const unauthorizedExport = await fetch(new URL('/api/v1/export', app), { headers: { Authorization: `Bearer ${writer.token}` } });
+	assert.equal(unauthorizedExport.status, 401);
+	if (process.env.HIRE_GNOME_TEST_EXPORT_TOKEN) {
+		const exportResult = await fetch(new URL('/api/v1/export', app), { headers: { Authorization: `Bearer ${process.env.HIRE_GNOME_TEST_EXPORT_TOKEN}` } });
+		assert.equal(exportResult.status, 200);
+		assert.ok((await exportResult.json()).data.candidates.some((row) => row.recordId === candidate.recordId));
+	}
 	const pair = { candidateRecordId: candidate.recordId, jobOrderRecordId: job.recordId, status: 'submitted' };
 	const submission = await retryPair('submissions', pair);
 	const { data: secondSubmission } = await call('submissions', {

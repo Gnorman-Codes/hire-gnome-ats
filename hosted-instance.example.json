@@ -16,7 +16,8 @@
   "secrets": {
     "authSession": "CHANGE_ME_LONG_RANDOM_SESSION_SECRET",
     "clientPortal": "CHANGE_ME_LONG_RANDOM_PORTAL_SECRET",
-    "rateLimit": "CHANGE_ME_LONG_RANDOM_RATE_LIMIT_SECRET"
+    "rateLimit": "CHANGE_ME_LONG_RANDOM_RATE_LIMIT_SECRET",
+    "dataExportApiToken": ""
   },
   "admin": {
     "provisioningEnabled": true,

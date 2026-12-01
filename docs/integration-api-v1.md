@@ -118,3 +118,25 @@ key. The upload becomes the primary résumé. The previous file remains on the c
 as an attachment. Use GET on the same path to retrieve the current résumé’s filename,
 content type, size, and `downloadPath`. Fetch that path using the same bearer credentials.
 The download returns 404 if that file is no longer the candidate’s primary résumé.
+
+### All candidate attachments
+
+`GET /candidates/{recordId}/attachments` lists the candidate's current and historical
+files, including previous résumés, with `recordId`, `isResume`, metadata and a
+`downloadPath`. It supports `limit` and `cursor`; use GET on `downloadPath` with
+the same bearer key. Both endpoints apply the candidate's normal record scope.
+
+### Automated full data export
+
+The full administrator export is deliberately separate from division-scoped
+API keys. To enable it, set `DATA_EXPORT_API_TOKEN` to 64 random hexadecimal
+characters (for example, generate them with `openssl rand -hex 32`) in the
+server environment, then restart Hire Gnome. `GET /api/v1/export` accepts that
+value in `Authorization: Bearer ...` and supports the same `format`,
+`dateFrom`, `dateTo`, `includeAuditLogs`, and `includeApiErrorLogs` options as
+the administrator export. This token grants access to the entire installation;
+store it securely, rotate it by replacing the value and restarting, and leave it
+unset to disable the endpoint. Standard recruiter API keys cannot access it.
+The export includes file metadata, not attachment bytes.
+For the hosted Docker setup, put the token in `secrets.dataExportApiToken` in
+the private `hosted-instance.json` and regenerate the hosted environment.
