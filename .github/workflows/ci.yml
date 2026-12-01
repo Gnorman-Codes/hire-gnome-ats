@@ -49,6 +49,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test inbound resume recognition
+        run: node --test tests/postmark-inbound-resume.test.mjs
+
       - name: Preflight checks
         run: npm run ci:preflight
 

@@ -87,6 +87,7 @@ Important demo-specific behavior:
 - The forwarded message must contain an email address that matches an existing candidate or contact record.
 - When it matches, Hire Gnome creates an email note on that record.
 - Candidate matches can also receive file attachments from the inbound message.
+- A forwarded PDF with `resume`, `résumé`, or `CV` in its filename is marked as the candidate's primary resume, replacing the previous primary resume. If several qualify, the first successfully saved PDF is used.
 
 ## 4) Required Field Behavior
 

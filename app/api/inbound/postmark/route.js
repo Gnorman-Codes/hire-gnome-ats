@@ -12,13 +12,16 @@ import {
 	extractInboundEmails,
 	getInboundAttachmentContentFieldName,
 	getInboundAttachmentSkipReason,
+	isInboundPdfResume,
 	sanitizeInboundPayload,
 	shouldSkipInboundAttachment
 } from '@/lib/postmark-inbound';
 import {
 	buildCandidateInboundAttachmentStorageKey,
+	deleteObject,
 	uploadObjectBuffer
 } from '@/lib/object-storage';
+import { deriveResumeSearchTextFromBuffer } from '@/lib/candidate-resume-search';
 import { createRecordId } from '@/lib/record-id';
 
 import { withApiLogging } from '@/lib/api-logging';
@@ -105,7 +108,7 @@ async function maybeCreateContactEmailNote(contactId, content, createdByUserId) 
 	return { created: true, note };
 }
 
-async function maybeSaveCandidateAttachment(candidateId, messageId, attachment, uploadedByUserId) {
+async function maybeSaveCandidateAttachment(candidateId, messageId, attachment, uploadedByUserId, allowResume) {
 	const fileName = String(attachment?.Name || '').trim();
 	const contentType = String(attachment?.ContentType || '').trim().toLowerCase();
 	const contentField = getInboundAttachmentContentFieldName(attachment);
@@ -224,20 +227,34 @@ async function maybeSaveCandidateAttachment(candidateId, messageId, attachment, 
 		body: buffer,
 		contentType: contentType || 'application/octet-stream'
 	});
-	const saved = await prisma.candidateAttachment.create({
-		data: {
+	const isResume = allowResume && isInboundPdfResume(fileName);
+	const resumeSearchText = isResume
+		? await deriveResumeSearchTextFromBuffer({ buffer, fileName, contentType })
+		: '';
+	let saved;
+	try {
+		saved = await prisma.$transaction(async (tx) => {
+			if (isResume) {
+				await tx.candidate.update({ where: { id: candidateId }, data: { resumeSearchText: resumeSearchText || null } });
+				await tx.candidateAttachment.updateMany({ where: { candidateId, isResume: true }, data: { isResume: false } });
+			}
+			return tx.candidateAttachment.create({ data: {
 			recordId: createRecordId('CandidateAttachment'),
 			candidateId,
 			fileName,
-			isResume: false,
+			isResume,
 			contentType: contentType || null,
 			sizeBytes: buffer.length,
 			storageProvider: uploaded.storageProvider,
 			storageBucket: uploaded.storageBucket,
 			storageKey: uploaded.storageKey,
 			uploadedByUserId: uploadedByUserId || null
-		}
-	});
+			} });
+		});
+	} catch (error) {
+		await deleteObject({ key: uploaded.storageKey, storageProvider: uploaded.storageProvider, storageBucket: uploaded.storageBucket }).catch(() => {});
+		throw error;
+	}
 	await logCreate({
 		actorUserId: uploadedByUserId || null,
 		entityType: 'CANDIDATE_ATTACHMENT',
@@ -249,6 +266,7 @@ async function maybeSaveCandidateAttachment(candidateId, messageId, attachment, 
 		reason: 'saved',
 		fileName,
 		candidateId,
+		isResume,
 		contentType,
 		contentLength,
 		contentField,
@@ -354,13 +372,16 @@ async function postInboundPostmarkHandler(req) {
 			}
 		} else {
 			for (const candidate of candidates) {
+				let resumeSaved = false;
 				for (const attachment of attachments) {
 					const result = await maybeSaveCandidateAttachment(
 						candidate.id,
 						externalMessageId,
 						attachment,
-						matchedUserId
+						matchedUserId,
+						!resumeSaved
 					);
+					if (result.saved && result.isResume) resumeSaved = true;
 					attachmentDiagnostics.push(result);
 					if (result.saved) attachmentsSaved += 1;
 				}
