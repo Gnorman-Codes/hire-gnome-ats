@@ -110,6 +110,9 @@ or `/clients/{recordId}/notes`. A POST with `{"content":"Followed up about the r
 creates a manual note in the same timeline the recruiter sees. GET returns newest notes
 first and accepts `limit` and `cursor`. Notes on linked clients and contacts are available
 in Closer Gnome through its existing Hire Gnome notes view.
+Notes also accept inclusive `updatedSince` timestamps with a timezone; retain
+the same filter across pages. Overlap polling windows and deduplicate by ID:
+lists are not snapshots and do not include deletion events.
 
 ## Candidate résumés
 
@@ -123,7 +126,7 @@ The download returns 404 if that file is no longer the candidate’s primary ré
 
 `GET /candidates/{recordId}/attachments` lists the candidate's current and historical
 files, including previous résumés, with `recordId`, `isResume`, metadata and a
-`downloadPath`. It supports `limit` and `cursor`; use GET on `downloadPath` with
+`downloadPath`. It supports `limit`, `cursor`, and inclusive `updatedSince`; use GET on `downloadPath` with
 the same bearer key. Both endpoints apply the candidate's normal record scope.
 
 ### Automated full data export

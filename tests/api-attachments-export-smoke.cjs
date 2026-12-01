@@ -31,6 +31,13 @@ const { randomUUID } = require('node:crypto');
 				source: 'Referral', currentJobTitle: 'Engineer', currentEmployer: 'Example', ownerRecordId: user.recordId }) });
 		assert.equal(created.status, 201, 'Create scoped candidate');
 		const candidate = (await created.json()).data;
+		const note = await fetch(`${base}/api/v1/candidates/${candidate.recordId}/notes`, { method: 'POST',
+			headers: { ...auth(writer), 'content-type': 'application/json' }, body: JSON.stringify({ content: 'Synthetic incremental note' }) });
+		assert.equal(note.status, 201);
+		const notesSince = await (await fetch(`${base}/api/v1/candidates/${candidate.recordId}/notes?updatedSince=2000-01-01T00%3A00%3A00Z`, { headers: auth(reader) })).json();
+		assert.ok(notesSince.data.some((n) => n.content === 'Synthetic incremental note'));
+		const futureNotes = await (await fetch(`${base}/api/v1/candidates/${candidate.recordId}/notes?updatedSince=2099-01-01T00%3A00%3A00Z`, { headers: auth(reader) })).json();
+		assert.equal(futureNotes.data.length, 0);
 		async function upload(text, name) {
 			const form = new FormData(); form.append('file', new Blob([text], { type: 'text/plain' }), name);
 			const res = await fetch(`${base}/api/v1/candidates/${candidate.recordId}/resume`, { method: 'POST', headers: auth(writer), body: form });
@@ -41,6 +48,10 @@ const { randomUUID } = require('node:crypto');
 		const list = await fetch(`${base}/api/v1/candidates/${candidate.recordId}/attachments?limit=1`, { headers: auth(reader) });
 		assert.equal(list.status, 200); const first = await list.json();
 		assert.equal(first.data[0].recordId, current.recordId); assert.equal(first.data[0].isResume, true); assert.ok(first.page.nextCursor);
+		const futureFiles = await (await fetch(`${base}/api/v1/candidates/${candidate.recordId}/attachments?updatedSince=2099-01-01T00%3A00%3A00Z`, { headers: auth(reader) })).json();
+		assert.equal(futureFiles.data.length, 0);
+		const recentFiles = await (await fetch(`${base}/api/v1/candidates/${candidate.recordId}/attachments?updatedSince=2000-01-01T00%3A00%3A00Z`, { headers: auth(reader) })).json();
+		assert.ok(recentFiles.data.some((file) => file.recordId === old.recordId));
 		const second = await (await fetch(`${base}/api/v1/candidates/${candidate.recordId}/attachments?limit=1&cursor=${first.page.nextCursor}`, { headers: auth(reader) })).json();
 		assert.equal(second.data[0].recordId, old.recordId); assert.equal(second.data[0].isResume, false);
 		const downloaded = await fetch(`${base}${second.data[0].downloadPath}`, { headers: auth(reader) });

@@ -668,6 +668,7 @@ paths:
       parameters:
       - "$ref": "#/components/parameters/Limit"
       - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/UpdatedSince"
       responses:
         '200': {"$ref":"#/components/responses/NotePage"}
         default: {"$ref":"#/components/responses/Error"}
@@ -693,6 +694,7 @@ paths:
       parameters:
       - "$ref": "#/components/parameters/Limit"
       - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/UpdatedSince"
       responses:
         '200': {"$ref":"#/components/responses/NotePage"}
         default: {"$ref":"#/components/responses/Error"}
@@ -718,6 +720,7 @@ paths:
       parameters:
       - "$ref": "#/components/parameters/Limit"
       - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/UpdatedSince"
       responses:
         '200': {"$ref":"#/components/responses/NotePage"}
         default: {"$ref":"#/components/responses/Error"}
@@ -756,6 +759,7 @@ paths:
       parameters:
       - {"$ref":"#/components/parameters/Limit"}
       - {"$ref":"#/components/parameters/Cursor"}
+      - {"$ref":"#/components/parameters/UpdatedSince"}
       responses:
         '200': {description: Attachment metadata and pagination cursor}
         default: {"$ref":"#/components/responses/Error"}
