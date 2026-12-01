@@ -12,7 +12,7 @@ import {
 	extractInboundEmails,
 	getInboundAttachmentContentFieldName,
 	getInboundAttachmentSkipReason,
-	isInboundPdfResume,
+	isResumeText,
 	sanitizeInboundPayload,
 	shouldSkipInboundAttachment
 } from '@/lib/postmark-inbound';
@@ -21,7 +21,8 @@ import {
 	deleteObject,
 	uploadObjectBuffer
 } from '@/lib/object-storage';
-import { deriveResumeSearchTextFromBuffer } from '@/lib/candidate-resume-search';
+import { normalizeResumeSearchText } from '@/lib/candidate-resume-search';
+import { extractResumeTextFromBuffer } from '@/lib/resume-file-parser';
 import { createRecordId } from '@/lib/record-id';
 
 import { withApiLogging } from '@/lib/api-logging';
@@ -227,10 +228,17 @@ async function maybeSaveCandidateAttachment(candidateId, messageId, attachment, 
 		body: buffer,
 		contentType: contentType || 'application/octet-stream'
 	});
-	const isResume = allowResume && isInboundPdfResume(fileName);
-	const resumeSearchText = isResume
-		? await deriveResumeSearchTextFromBuffer({ buffer, fileName, contentType })
-		: '';
+	let resumeSearchText = '';
+	let isResume = false;
+	if (allowResume && /\.pdf$/i.test(fileName)) {
+		try {
+			const { text } = await extractResumeTextFromBuffer({ buffer, fileName, contentType });
+			isResume = isResumeText(text);
+			if (isResume) resumeSearchText = normalizeResumeSearchText(text);
+		} catch {
+			// Keep unreadable, scanned, or oversized PDFs as ordinary attachments.
+		}
+	}
 	let saved;
 	try {
 		saved = await prisma.$transaction(async (tx) => {

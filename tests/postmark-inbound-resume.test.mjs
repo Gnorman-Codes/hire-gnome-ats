@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isInboundPdfResume } from '../lib/postmark-inbound.js';
+import { isResumeText } from '../lib/postmark-inbound.js';
 
-test('identifies PDF resume and CV filenames without labeling unrelated files', () => {
-	for (const name of ['Jane-Resume.pdf', 'Jane_CV.PDF', 'résumé.pdf', 'JaneResume.pdf']) {
-		assert.equal(isInboundPdfResume(name), true, name);
-	}
-	for (const name of ['invoice.pdf', 'candidate-cv.docx', 'service.pdf', 'resume.pdf.exe', '']) {
-		assert.equal(isInboundPdfResume(name), false, name);
-	}
+test('recognizes resume sections and career evidence in extracted PDF text', () => {
+	assert.equal(isResumeText('Jane Example\njane@example.com\nExperience\nEngineer at Example Corp, 2020-2025\nEducation\nBS Computer Science\nSkills\nJavaScript, SQL'), true);
+	assert.equal(isResumeText('Candidate\nWork Experience\nSenior engineer, 2018-2024\nTechnical Skills\nPython and database design'), true);
+});
+
+test('does not promote invoices, blank scans, or ambiguous text', () => {
+	assert.equal(isResumeText('Invoice\nInvoice date 2026\nDescription: professional services and consulting\nTotal due $500'), false);
+	assert.equal(isResumeText(''), false);
+	assert.equal(isResumeText('Experience\nEducation'), false);
+	assert.equal(isResumeText('Company experience\nEducation products and skills training for our customers.'), false);
 });

@@ -661,7 +661,7 @@ using a dedicated active account and a random token of at least 32 characters.
 - Duplicate inbound processing is suppressed by Postmark `MessageID`.
 - Matching is based on any email addresses found in the inbound JSON payload, including common reply/forward content.
 - Candidate attachments are saved only when the inbound payload includes attachment bytes, not just metadata.
-- Forwarded PDF attachments with `resume`, `résumé`, or `CV` in the filename become the candidate's primary resume. If several qualify, the first successfully saved PDF is used; other attachments remain ordinary files.
+- Forwarded PDFs with extractable text that resembles a resume become the candidate's primary resume. If several qualify, the first successfully saved PDF is used; other attachments remain ordinary files. Scanned or unrecognized PDFs can be marked as resumes manually.
 - Recent inbound events and attachment skip reasons are visible in `Admin Area > System Settings > System Diagnostics`.
 - Set `POSTMARK_INBOUND_WEBHOOK_SECRET` and include it either as `?secret=...` on the webhook URL or as the `x-webhook-secret` header. Requests are rejected when the secret is unset.
 
