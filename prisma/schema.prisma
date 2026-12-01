@@ -547,6 +547,8 @@ model CloserConnection {
 	writesEnabled  Boolean @default(true)
 	ssoRedirectUri String? @db.VarChar(2048)
 	version        Int     @default(1)
+	scopeRole      String? @db.VarChar(32)
+	scopeDivisionId Int?
 	user           User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
 	@@index([userId])

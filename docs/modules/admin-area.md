@@ -185,7 +185,7 @@ Admins can define additional fields for:
 
 ## Closer Gnome
 
-In **Admin Area → Closer Gnome**, select **Generate Token** and copy the address
+In **Admin Area → Closer Gnome**, choose the integration account, select **Generate Token**, and copy the address
 and token into **Admin → Hire Gnome Connection** in Closer. Select **Save
 Connection**, then **Test Connection** in Closer. Enable **Allow Closer Gnome to
 sync changes to Hire Gnome** in Hire Gnome for deal handoff and two-way sync.
@@ -193,7 +193,12 @@ For linked sign-in, paste the callback URL shown in Closer into **Sign-in
 callback URL** in Hire Gnome and save.
 
 Hire Gnome shows the connection token once. **Replace Token** invalidates the
-current token immediately, so copy the replacement into Closer to reconnect.
+current token immediately while preserving the selected account, so copy the replacement into Closer to reconnect.
+The selected director or recruiter is limited by their division and ownership scope;
+the dedicated service account has access across divisions. A managed restricted token
+is blocked while the account's role or division differs from its issued scope.
+**Revoke Token** immediately disables the connection, clears outstanding sign-in codes,
+and prevents older environment tokens from becoming active again.
 See the [Closer Gnome workflow](../../README.md#closer-gnome-integration).
 
 ## API Keys

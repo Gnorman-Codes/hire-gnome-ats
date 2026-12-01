@@ -106,6 +106,51 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 	const { data: client } = await call('clients', { method: 'POST', body: clientBody, expected: 201 });
 	assert.equal(client.ownerRecordId, ownerRecordId);
 	await call(`clients/${client.recordId}`, { key: outsider, expected: 404 });
+	const otherDivision = await prisma.division.create({ data: { recordId: `DIV-OTHER-${tag}`, name: `Other ${tag}`, accessMode: 'COLLABORATIVE' } });
+	await prisma.client.create({ data: { recordId: `CLI-OTHER-${tag}`, name: `Other client ${tag}`, divisionId: otherDivision.id } });
+	async function connection(method, body, expected = 200, cookie = adminCookie) {
+		const response = await fetch(new URL('/api/admin/closer-gnome', app), { method,
+			headers: { cookie, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) });
+		assert.equal(response.status, expected, `${method} integration settings`);
+		return response.json();
+	}
+	await connection('GET', null, 403, recruiterCookie);
+	const initialConnection = await connection('GET');
+	const issueConnection = (version, extra = {}) => connection('POST', {
+		version, writesEnabled: true, ssoRedirectUri: '', generateToken: true, accountRecordId: director.recordId, ...extra
+	});
+	const limited = await issueConnection(initialConnection.version);
+	assert.equal(limited.accountRecordId, director.recordId);
+	assert.equal(limited.usesServiceAccount, false);
+	assert.equal(JSON.stringify(await connection('GET')).includes(limited.token), false, 'Issued tokens are not returned again');
+	await connection('POST', { version: limited.version, writesEnabled: true, ssoRedirectUri: '', generateToken: false, accountRecordId: 'service' }, 400);
+	async function directory(token, suffix = '') {
+		return fetch(new URL(`/api/integrations/v1/companies${suffix}`, app), { headers: { Authorization: `Bearer ${token}` } });
+	}
+	assert.equal((await directory(limited.token, `?recordId=${client.recordId}`)).status, 200);
+	assert.equal((await directory(limited.token, `?recordId=CLI-OTHER-${tag}`)).status, 404);
+	await prisma.user.update({ where: { id: director.id }, data: { role: 'ADMINISTRATOR' } });
+	assert.equal((await directory(limited.token)).status, 403, 'Promotion must not broaden an existing token');
+	assert.equal((await connection('GET')).scopeChanged, true);
+	await prisma.user.update({ where: { id: director.id }, data: { role: 'DIRECTOR', divisionId: otherDivision.id } });
+	assert.equal((await directory(limited.token)).status, 403, 'Moving divisions must invalidate the old scope');
+	await connection('POST', { version: limited.version, writesEnabled: true, ssoRedirectUri: '', generateToken: false }, 409);
+	await prisma.user.update({ where: { id: director.id }, data: { divisionId: division.id } });
+	assert.equal((await directory(limited.token)).status, 200);
+	const rotated = await connection('POST', { version: limited.version, writesEnabled: true, ssoRedirectUri: '', generateToken: true });
+	assert.equal(rotated.accountRecordId, director.recordId, 'Rotation must preserve the restricted identity');
+	assert.equal((await directory(limited.token)).status, 401);
+	assert.equal((await directory(rotated.token, `?recordId=CLI-OTHER-${tag}`)).status, 404);
+	await connection('DELETE', { version: limited.version }, 409);
+	const revokedConnection = await connection('DELETE', { version: rotated.version });
+	assert.equal(revokedConnection.configured, false);
+	assert.equal((await directory(rotated.token)).status, 404);
+	const disabledConnection = await connection('GET');
+	assert.equal(disabledConnection.source, 'admin', 'Revocation must not fall back to environment configuration');
+	assert.equal(disabledConnection.configured, false);
+	const reissued = await issueConnection(disabledConnection.version);
+	assert.equal((await directory(reissued.token, `?recordId=${client.recordId}`)).status, 200);
+	await connection('DELETE', { version: reissued.version });
 	const clientRecordId = client.recordId;
 	const { data: contact } = await call('contacts', { method: 'POST', expected: 201, body: {
 		clientRecordId, ownerRecordId, firstName: 'Hiring', lastName: 'Manager',

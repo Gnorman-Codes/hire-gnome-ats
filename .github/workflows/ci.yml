@@ -16,7 +16,7 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: ats
+          MYSQL_DATABASE: hg_api_qa_ci
         ports:
           - 3306:3306
         options: >-
@@ -26,7 +26,7 @@ jobs:
           --health-retries=20
     env:
       NODE_ENV: production
-      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/ats"
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/hg_api_qa_ci"
       AUTH_SESSION_SECRET: "ci-smoke-secret"
       AUTH_APP_BASE_URL: "http://127.0.0.1:3000"
       AUTH_DEFAULT_PASSWORD: "Welcome123!"
@@ -89,6 +89,12 @@ jobs:
 
       - name: Run permissions smoke checks
         run: npm run ci:smoke
+
+      - name: Test scoped API and integration credentials
+        env:
+          HIRE_GNOME_API_TEST_DATABASE_URL: "mysql://root:root@127.0.0.1:3306/hg_api_qa_ci"
+          HIRE_GNOME_API_TEST_URL: "http://127.0.0.1:3000"
+        run: node --test tests/integration-api-v1.test.cjs
 
       - name: Print app logs on failure
         if: failure()

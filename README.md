@@ -589,10 +589,12 @@ and [Postman collection](docs/integration-api-v1.postman_collection.json).
 
 ### Closer Gnome integration
 
-In Hire Gnome, open **Admin Area → Closer Gnome** and generate a connection
-token. Copy the address and token into **Admin → Hire Gnome Connection** in
-Closer Gnome. Hire Gnome creates a dedicated service account for the
-connection. Linked recruiters retain their own record access. Turn on
+In Hire Gnome, open **Admin Area → Closer Gnome** and choose the integration
+account. An active director is limited to their division; a recruiter is also
+subject to ownership rules. The dedicated service account can access all
+divisions. Generate a connection token and copy the address and token into
+**Admin → Hire Gnome Connection** in Closer Gnome. Linked recruiters retain
+their own record access. Turn on
 **Allow Closer Gnome to sync changes to Hire Gnome** in Hire Gnome to enable
 handoff and sync writes. For linked-account sign-in, enter the exact callback
 URL shown in Closer.
@@ -607,6 +609,19 @@ The Closer Gnome connection uses its own token and endpoints under
 defaults. For environment-based setup, configure
 `COMPANY_INTEGRATION_USER_EMAIL` and `COMPANY_INTEGRATION_TOKEN` together,
 using a dedicated active account and a random token of at least 32 characters.
+
+Use **Replace Token** to rotate without changing the selected integration
+account. The old token stops working immediately; copy the new token to Closer
+to reconnect. Changing the account also issues a new token. A division-scoped
+token works only while its account is active and its role and division match
+those recorded when the token was issued; it works again if that original
+scope is restored. Explicitly issue a new token after reviewing a different
+scope. Use **Revoke Token**
+to disable the connection and invalidate outstanding sign-in codes. Revocation
+persists as a disabled saved configuration and does not fall back to older
+environment credentials. Generate a new token to reconnect. Limit who can
+administer the connection; a compromised integration token should be revoked
+or replaced promptly.
 
 - `GET /api/integrations/v1/companies` provides the read-only company directory.
 - Send `Authorization: Bearer <token>`. The endpoint applies the configured
