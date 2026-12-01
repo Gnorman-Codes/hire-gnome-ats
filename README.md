@@ -115,6 +115,10 @@ The default Navy theme, shown with demo data.
 ## Changelog
 - See [`CHANGELOG.md`](CHANGELOG.md) for dated release notes and daily change summaries.
 
+## Support
+- Report bugs and request help through [GitHub Issues](https://github.com/Gnorman-Codes/hire-gnome-ats/issues).
+- Paid hands-on help with setup, upgrades, migration, recovery, integrations, and troubleshooting is available by quote. See [support options](https://hiregnome.com/#pricing).
+
 ## Quick Start
 
 ### Prerequisites
