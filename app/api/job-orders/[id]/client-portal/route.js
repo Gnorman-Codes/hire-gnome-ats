@@ -479,6 +479,9 @@ async function patchJob_orders_id_client_portalHandler(req, { params }) {
 				text: email.text,
 				html: email.html
 			});
+			if (delivery.simulated) {
+				return NextResponse.json({ access: accessSummary, sent: false, simulated: true });
+			}
 			if (!delivery.sent) {
 				return NextResponse.json(
 					{ error: delivery.reason || 'Failed to send client portal email.' },

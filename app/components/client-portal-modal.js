@@ -125,6 +125,10 @@ export default function ClientPortalModal({ open, onClose, jobOrderId, jobOrderT
 				onAccessChange(data.access || null);
 			}
 			setState((current) => ({ ...current, access: data.access || current.access }));
+			if (data.simulated) {
+				toast.success('Portal link is ready. Use Copy Link to try it in the demo.');
+				return;
+			}
 			if (data.testMode && Array.isArray(data.deliveredTo) && data.deliveredTo.length) {
 				toast.success(`Portal link emailed in test mode to ${data.deliveredTo.join(', ')}.`);
 				return;

@@ -5,6 +5,7 @@ import { isValidEmailAddress } from '@/lib/email-validation';
 import { enforceMutationThrottle } from '@/lib/mutation-throttle';
 import { withApiLogging } from '@/lib/api-logging';
 import { hostedManagedIntegrationsEnabled } from '@/lib/hosted-managed-integrations';
+import { DEMO_MODE } from '@/lib/demo-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,6 +94,10 @@ async function postAdmin_system_settings_email_testHandler(req) {
 				{ error: 'Email delivery settings are managed by your hosting provider.' },
 				{ status: 403 }
 			);
+		}
+
+		if (DEMO_MODE) {
+			return NextResponse.json({ ok: true, simulated: true, message: 'Email delivery is simulated in the public demo. No test email was sent.' });
 		}
 
 		const body = await req.json().catch(() => ({}));

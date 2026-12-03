@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { sendEmailMessage } from '@/lib/email-delivery';
+import { DEMO_MODE } from '@/lib/demo-config';
 import { isValidEmailAddress } from '@/lib/email-validation';
 import { getSystemBranding } from '@/lib/system-settings';
 import { enforceMutationThrottle } from '@/lib/mutation-throttle';
@@ -83,6 +84,10 @@ async function postForgotPassword(req) {
 	const parsed = forgotPasswordSchema.safeParse(body);
 	if (!parsed.success) {
 		return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });
+	}
+
+	if (DEMO_MODE) {
+		return NextResponse.json({ message: 'Password reset email is disabled in the public demo. Use the demo credentials on the sign-in page.' });
 	}
 
 	const email = parsed.data.email.trim().toLowerCase();

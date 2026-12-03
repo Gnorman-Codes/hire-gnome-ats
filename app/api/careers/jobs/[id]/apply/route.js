@@ -640,7 +640,7 @@ async function postCareerSiteApplication(req, { params }) {
 							]
 						: []
 			});
-			if (!emailResult.sent) {
+			if (!emailResult.sent && !emailResult.simulated) {
 				logError(
 					'career_site.application.owner_notification.failed',
 					requestLogContext(req, {
