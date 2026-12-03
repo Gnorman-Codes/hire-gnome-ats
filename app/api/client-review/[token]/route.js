@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { buildClientPortalPayload, createClientSubmissionFeedback, loadClientPortalAccessByToken, markClientPortalViewed } from '@/lib/client-portal';
 import { createNotificationsForUsers } from '@/lib/notifications';
 import { logCreate } from '@/lib/audit-log';
+import { DEMO_MODE } from '@/lib/demo-config';
 import { sendEmailMessage } from '@/lib/email-delivery';
 import { isValidEmailAddress } from '@/lib/email-validation';
 import { CLIENT_FEEDBACK_SCORECARD_FIELDS, formatClientFeedbackScore, parseClientFeedbackScorecard } from '@/lib/client-feedback-scorecard';
@@ -202,8 +203,9 @@ async function postClient_review_tokenHandler(req, { params }) {
 		})();
 		const submissionUrl = baseUrl ? `${baseUrl}${submissionLinkHref}` : submissionLinkHref;
 
+		const emailRecipients = DEMO_MODE ? [] : notificationRecipients;
 		await Promise.allSettled(
-			notificationRecipients.map(async (user) => {
+			emailRecipients.map(async (user) => {
 				const recipientEmail = String(user.email || '').trim().toLowerCase();
 				if (!isValidEmailAddress(recipientEmail)) {
 					logWarn(
