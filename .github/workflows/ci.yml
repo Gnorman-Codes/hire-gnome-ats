@@ -49,6 +49,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test currency configuration and salary formatting
+        run: node --test tests/currencies.test.mjs
+
       - name: Test inbound resume recognition
         run: node --test tests/postmark-inbound-resume.test.mjs
 

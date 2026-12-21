@@ -1,3 +1,4 @@
+import { normalizeCurrencyCode as normalizeSupportedCurrencyCode } from '@/lib/currencies';
 import JSZip from 'jszip';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -604,9 +605,7 @@ function normalizeEmploymentTypeValue(value) {
 }
 
 function normalizeCurrencyCode(value) {
-	const normalized = String(value || '').trim().toUpperCase();
-	if (normalized === 'CAD') return 'CAD';
-	return 'USD';
+	return normalizeSupportedCurrencyCode(value);
 }
 
 function mapBullhornClientRow(row, context = {}) {

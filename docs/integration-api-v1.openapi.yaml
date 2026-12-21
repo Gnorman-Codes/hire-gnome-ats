@@ -1209,7 +1209,7 @@ components:
         status: {"enum":["open","on_hold","closed"]}
         employmentType: {"enum":["Temporary - W2","Temporary - 1099","Permanent",null]}
         openings: {"type":"integer","minimum":1,"maximum":2147483647}
-        currency: {"enum":["USD","CAD"]}
+        currency: {"type":"string","pattern":"^[A-Z]{3}$"}
         salaryMin: {"$ref":"#/components/schemas/Nonnegative"}
         salaryMax: {"$ref":"#/components/schemas/Nonnegative"}
         clientRecordId: {"$ref":"#/components/schemas/Short"}
@@ -1230,7 +1230,7 @@ components:
         status: {"enum":["open","on_hold","closed"]}
         employmentType: {"enum":["Temporary - W2","Temporary - 1099","Permanent",null]}
         openings: {"type":"integer","minimum":1,"maximum":2147483647}
-        currency: {"enum":["USD","CAD"]}
+        currency: {"type":"string","pattern":"^[A-Z]{3}$"}
         salaryMin: {"$ref":"#/components/schemas/Nonnegative"}
         salaryMax: {"$ref":"#/components/schemas/Nonnegative"}
         clientRecordId: {"$ref":"#/components/schemas/Short"}
@@ -1281,7 +1281,7 @@ components:
             -
           - type: 'null'
         openings: {"anyOf":[{"type":"integer","minimum":1,"maximum":2147483647},{"type":"null"}]}
-        currency: {"anyOf":[{"enum":["USD","CAD"]},{"type":"null"}]}
+        currency: {"anyOf":[{"type":"string","pattern":"^[A-Z]{3}$"},{"type":"null"}]}
         salaryMin: {"anyOf":[{"$ref":"#/components/schemas/Nonnegative"},{"type":"null"}]}
         salaryMax: {"anyOf":[{"$ref":"#/components/schemas/Nonnegative"},{"type":"null"}]}
         clientRecordId: {"$ref":"#/components/schemas/NullableShort"}

@@ -21,6 +21,8 @@ const initialForm = {
 	careerHeroTitle: '',
 	careerHeroBody: '',
 	apiErrorLogRetentionDays: '90',
+	availableCurrencies: 'USD, CAD, INR',
+	defaultCurrency: 'USD',
 	removeLogo: false,
 	googleMapsApiKey: '',
 	openAiApiKey: '',
@@ -209,7 +211,9 @@ export default function AdminSettingsPage() {
 	);
 	const platformDirty = useMemo(
 		() =>
-			String(form.apiErrorLogRetentionDays || '') !== String(savedForm.apiErrorLogRetentionDays || '')
+			String(form.availableCurrencies || '') !== String(savedForm.availableCurrencies || '')
+			|| String(form.defaultCurrency || '') !== String(savedForm.defaultCurrency || '')
+			|| String(form.apiErrorLogRetentionDays || '') !== String(savedForm.apiErrorLogRetentionDays || '')
 			|| String(form.bullhornUsername || '') !== String(savedForm.bullhornUsername || '')
 			|| String(form.bullhornPassword || '') !== String(savedForm.bullhornPassword || '')
 			|| String(form.bullhornClientId || '') !== String(savedForm.bullhornClientId || '')
@@ -236,6 +240,7 @@ export default function AdminSettingsPage() {
 				)
 			),
 		[
+			form.availableCurrencies, form.defaultCurrency, savedForm.availableCurrencies, savedForm.defaultCurrency,
 			form.apiErrorLogRetentionDays,
 			form.googleMapsApiKey,
 			form.objectStorageAccessKeyId,
@@ -299,6 +304,8 @@ export default function AdminSettingsPage() {
 			),
 			careerHeroTitle: data.careerHeroTitle ?? fallback.careerHeroTitle ?? '',
 			careerHeroBody: data.careerHeroBody ?? fallback.careerHeroBody ?? '',
+			availableCurrencies: Array.isArray(data.availableCurrencies) ? data.availableCurrencies.join(', ') : fallback.availableCurrencies,
+			defaultCurrency: data.defaultCurrency || fallback.defaultCurrency,
 			apiErrorLogRetentionDays: String(data.apiErrorLogRetentionDays || fallback.apiErrorLogRetentionDays || 90),
 			removeLogo: false,
 			googleMapsApiKey: data.googleMapsApiKey ?? integrationFallback.googleMapsApiKey ?? '',
@@ -400,6 +407,8 @@ export default function AdminSettingsPage() {
 
 		setPlatformSaving(true);
 		const payload = new FormData();
+		payload.set('availableCurrencies', form.availableCurrencies);
+		payload.set('defaultCurrency', form.defaultCurrency);
 		payload.set('apiErrorLogRetentionDays', form.apiErrorLogRetentionDays || '90');
 		if (!managedIntegrations) {
 			payload.set('googleMapsApiKey', form.googleMapsApiKey);
@@ -818,7 +827,14 @@ export default function AdminSettingsPage() {
 								</section>
 							) : null}
 							<section className="form-section">
-								<h4>{managedIntegrations ? 'Platform Operations' : 'Integrations'}</h4>
+								<h4>Currency</h4>
+                                <FormField label="Available currencies" hint="Comma-separated ISO currency codes, for example USD, CAD, INR.">
+                                  <input value={form.availableCurrencies} onChange={(event) => setForm((current) => ({ ...current, availableCurrencies: event.target.value }))} disabled={demoMode} />
+                                </FormField>
+                                <FormField label="Default currency" hint="Must be included in the available currencies list.">
+                                  <input value={form.defaultCurrency} onChange={(event) => setForm((current) => ({ ...current, defaultCurrency: event.target.value.toUpperCase() }))} disabled={demoMode} maxLength={3} />
+                                </FormField>
+                                <h4>{managedIntegrations ? 'Platform Operations' : 'Integrations'}</h4>
 								{demoMode ? (
 									<p className="panel-subtext">Demo mode is enabled. Integration settings are read-only here.</p>
 								) : null}

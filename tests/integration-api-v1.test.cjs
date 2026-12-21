@@ -66,6 +66,19 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 
 	const adminCookie = await login(admin);
 	const recruiterCookie = await login(recruiter);
+	async function currencySettings(cookie, body) {
+		return fetch(new URL('/api/system-settings', app), {
+			method: body ? 'PATCH' : 'GET', headers: { cookie, ...(body && { 'Content-Type': 'application/json' }) },
+			...(body && { body: JSON.stringify(body) })
+		});
+	}
+	assert.equal((await currencySettings(recruiterCookie, { availableCurrencies: 'USD,INR', defaultCurrency: 'INR' })).status, 403);
+	assert.equal((await currencySettings(adminCookie, { availableCurrencies: 'USD,ZZZ', defaultCurrency: 'USD' })).status, 400);
+	assert.equal((await currencySettings(adminCookie, { availableCurrencies: 'USD,CAD,INR,EUR', defaultCurrency: 'INR' })).status, 200);
+	const currencyConfig = await (await currencySettings(recruiterCookie)).json();
+	assert.deepEqual(currencyConfig.availableCurrencies, ['USD', 'CAD', 'INR', 'EUR']);
+	assert.equal(currencyConfig.defaultCurrency, 'INR');
+
 	const keyInput = { label: `Workflow ${tag}`, userRecordId: director.recordId, writesEnabled: true };
 	await manage('GET', null, 401);
 	await manage('GET', recruiterCookie, 403);
@@ -157,9 +170,25 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 		email: `manager.${tag}@example.test`, phone: '2125550123', source: 'Referral'
 	} });
 	const jobBody = { title: 'Identical title', clientRecordId, contactRecordId: contact.recordId, ownerRecordId, zipCode: '10001' };
-	const { data: job } = await call('job-orders', { method: 'POST', body: jobBody, expected: 201 });
+	const { data: job } = await call('job-orders', { method: 'POST', body: { ...jobBody, currency: 'inr', salaryMin: 600000, salaryMax: 800000 }, expected: 201 });
+	assert.equal(job.currency, 'INR');
+	assert.equal((await call(`job-orders/${job.recordId}`)).data.currency, 'INR');
+	await call('job-orders', { method: 'POST', body: { ...jobBody, currency: 'ZZZ' }, expected: 400 });
 	const { data: secondJob } = await call('job-orders', { method: 'POST', body: jobBody, expected: 201 });
 	assert.notEqual(job.recordId, secondJob.recordId);
+	const savedJob = await prisma.jobOrder.update({ where: { recordId: job.recordId }, data: { publishToCareerSite: true, status: 'open', publicDescription: 'INR test role' } });
+	assert.equal((await currencySettings(adminCookie, { careerSiteEnabled: true })).status, 200);
+	const publicJobsResponse = await fetch(new URL('/api/careers/jobs', app));
+	assert.equal(publicJobsResponse.status, 200);
+	const publicJob = (await publicJobsResponse.json()).find(item => item.id === savedJob.id);
+	assert.equal(publicJob.currency, 'INR');
+	assert.equal(publicJob.salaryMin, 600000);
+	const detailResponse = await fetch(new URL(`/careers/jobs/${savedJob.id}`, app));
+	assert.equal(detailResponse.status, 200);
+	const detailHtml = await detailResponse.text();
+	assert.match(detailHtml, /₹6,00,000/);
+	assert.match(detailHtml, /"currency":"INR"/);
+
 
 	const email = `CANDIDATE.${tag}@example.test`;
 	const candidate = await retryPair('candidates/upsert', {
@@ -167,6 +196,13 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 		source: 'Referral', currentJobTitle: 'Engineer', currentEmployer: 'Example Inc', status: 'in_review'
 	});
 	assert.equal(candidate.email, email.toLowerCase());
+	const candidateRow = await prisma.candidate.findUnique({ where: { recordId: candidate.recordId } });
+	const placementResponse = await fetch(new URL('/api/placements', app), { method: 'POST',
+		headers: { cookie: adminCookie, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ candidateId: candidateRow.id, jobOrderId: savedJob.id, currency: 'INR', placementType: 'perm', compensationType: 'salary', yearlyCompensation: 600000, commissionSplits: [{ userId: recruiter.id, role: 'recruiter', splitPercent: 100, commissionPercent: 0 }, { userId: recruiter.id, role: 'sales_rep', splitPercent: 100, commissionPercent: 0 }], offeredOn: '2026-12-21', expectedJoinDate: '2027-01-04' }) });
+	assert.equal(placementResponse.status, 201, `INR placement: ${await placementResponse.clone().text()}`);
+	assert.equal((await placementResponse.json()).currency, 'INR');
+
 	assert.ok(candidate.updatedAt, 'Candidate exposes a modification timestamp');
 	assert.equal((await call('candidates?updatedSince=2099-01-01T00%3A00%3A00Z')).data.length, 0);
 	await call('candidates?updatedSince=not-a-date', { expected: 400 });

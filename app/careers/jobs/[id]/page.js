@@ -1,3 +1,4 @@
+import { normalizeCurrencyCode } from '@/lib/currencies';
 import { notFound, redirect } from 'next/navigation';
 import CareerJobDetailClient from '@/app/careers/jobs/[id]/career-job-detail-client';
 import { getPublicCareerJobById, stripHtmlToText, toTeaser } from '@/lib/careers-public';
@@ -25,8 +26,8 @@ function inferSchemaEmploymentType(value) {
 function buildJobPostingStructuredData({ baseUrl, siteName, job }) {
 	const description = stripHtmlToText(job.publicDescription) || `${job.title} at ${job.client?.name || siteName}`;
 	const postedAt = job.publishedAt || job.openedAt || null;
-	const hasMin = Number.isFinite(Number(job.salaryMin));
-	const hasMax = Number.isFinite(Number(job.salaryMax));
+	const hasMin = job.salaryMin != null && Number.isFinite(Number(job.salaryMin));
+	const hasMax = job.salaryMax != null && Number.isFinite(Number(job.salaryMax));
 	const locationText = String(job.location || '').trim();
 	const isRemote = /\bremote\b/i.test(locationText);
 
@@ -66,7 +67,7 @@ function buildJobPostingStructuredData({ baseUrl, siteName, job }) {
 	if (hasMin || hasMax) {
 		payload.baseSalary = {
 			'@type': 'MonetaryAmount',
-			currency: job.currency === 'CAD' ? 'CAD' : 'USD',
+			currency: normalizeCurrencyCode(job.currency),
 			value: {
 				'@type': 'QuantitativeValue',
 				minValue: hasMin ? Number(job.salaryMin) : undefined,

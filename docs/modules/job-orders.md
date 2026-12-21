@@ -94,3 +94,6 @@ Advanced search supports combining criteria such as:
 - Specific owner, client, status, employment type, or career-site visibility
 
 Advanced search stays additive to the basic list search and can be saved as part of a saved view.
+
+## Currency
+Administrators can set available ISO currency codes and the default currency in Admin Area > System Settings > Platform. Job orders and placements retain their selected currency, including INR, on the careers page and integration API. INR salaries on the careers page use Indian digit grouping. Existing records keep their currency even if it is removed from the selectable list.

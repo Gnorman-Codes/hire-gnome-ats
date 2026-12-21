@@ -1,5 +1,8 @@
 'use client';
 
+import useCurrencies from '@/app/hooks/use-currencies';
+import { normalizeCurrencyCode } from '@/lib/currencies';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -250,6 +253,7 @@ export default function PlacementDetailsPage() {
 	const searchParams = useSearchParams();
 	const actionsMenuRef = useRef(null);
 	const [placement, setPlacement] = useState(null);
+	const { currencies } = useCurrencies();
 	const [form, setForm] = useState(initialForm);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
@@ -999,8 +1003,7 @@ export default function PlacementDetailsPage() {
 											})
 										}
 									>
-										<option value="USD">USD</option>
-										<option value="CAD">CAD</option>
+										{[...new Set([...currencies, form.currency])].map((code) => <option key={code} value={code}>{code}</option>)}
 									</select>
 								</FormField>
 							</div>

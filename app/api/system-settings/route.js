@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { DEFAULT_CURRENCIES, normalizeCurrencyCode, parseCurrencyList } from '@/lib/currencies';
 import { getHostedTrialStatus } from '@/lib/hosted-trial';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
@@ -127,6 +128,8 @@ async function parseBody(req) {
 			apiErrorLogRetentionDays: formData.has('apiErrorLogRetentionDays')
 				? asTrimmedString(formData.get('apiErrorLogRetentionDays'))
 				: undefined,
+			availableCurrencies: formData.has('availableCurrencies') ? asTrimmedString(formData.get('availableCurrencies')) : undefined,
+			defaultCurrency: formData.has('defaultCurrency') ? asTrimmedString(formData.get('defaultCurrency')) : undefined,
 			removeLogo: toBoolean(formData.get('removeLogo')),
 			logoFile,
 			googleMapsApiKey: formData.has('googleMapsApiKey')
@@ -187,6 +190,8 @@ async function parseBody(req) {
 				careerHeroTitle: formData.has('careerHeroTitle'),
 				careerHeroBody: formData.has('careerHeroBody'),
 				apiErrorLogRetentionDays: formData.has('apiErrorLogRetentionDays'),
+				availableCurrencies: formData.has('availableCurrencies'),
+				defaultCurrency: formData.has('defaultCurrency'),
 				removeLogo: formData.has('removeLogo'),
 				logoFile: Boolean(logoFile),
 				googleMapsApiKey: formData.has('googleMapsApiKey'),
@@ -232,6 +237,8 @@ async function parseBody(req) {
 		apiErrorLogRetentionDays: hasOwnProperty(body, 'apiErrorLogRetentionDays')
 			? asTrimmedString(body?.apiErrorLogRetentionDays)
 			: undefined,
+		availableCurrencies: hasOwnProperty(body, 'availableCurrencies') ? body.availableCurrencies : undefined,
+		defaultCurrency: hasOwnProperty(body, 'defaultCurrency') ? asTrimmedString(body.defaultCurrency) : undefined,
 		removeLogo: toBoolean(body?.removeLogo),
 		logoFile: null,
 		googleMapsApiKey: hasOwnProperty(body, 'googleMapsApiKey')
@@ -292,6 +299,8 @@ async function parseBody(req) {
 			careerHeroTitle: hasOwnProperty(body, 'careerHeroTitle'),
 			careerHeroBody: hasOwnProperty(body, 'careerHeroBody'),
 			apiErrorLogRetentionDays: hasOwnProperty(body, 'apiErrorLogRetentionDays'),
+			availableCurrencies: hasOwnProperty(body, 'availableCurrencies'),
+			defaultCurrency: hasOwnProperty(body, 'defaultCurrency'),
 			removeLogo: hasOwnProperty(body, 'removeLogo'),
 			logoFile: false,
 			googleMapsApiKey: hasOwnProperty(body, 'googleMapsApiKey'),
@@ -565,8 +574,15 @@ async function patchSystem_settingsHandler(req) {
 		});
 	}
 
+	const currencies = input.availableCurrencies === undefined ? (parseCurrencyList(existing?.availableCurrencies) || DEFAULT_CURRENCIES) : parseCurrencyList(input.availableCurrencies);
+	const defaultCurrency = input.defaultCurrency === undefined ? normalizeCurrencyCode(existing?.defaultCurrency) : String(input.defaultCurrency).trim().toUpperCase();
+	if (!currencies || !currencies.includes(defaultCurrency)) {
+		return NextResponse.json({ error: 'Enter valid ISO currency codes and include the default currency in the list.' }, { status: 400 });
+	}
 	const shouldClearLogo = input.removeLogo && !uploadedLogo;
 	const nextData = {
+		availableCurrencies: currencies.join(','),
+		defaultCurrency,
 		siteName: nextSiteName,
 		themeKey: nextThemeKey,
 		careerSiteEnabled: input.careerSiteEnabled === undefined
