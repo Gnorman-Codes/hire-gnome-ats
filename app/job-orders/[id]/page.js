@@ -165,10 +165,7 @@ function toSalaryPayloadValue(value) {
 }
 
 function normalizeZipValue(value) {
-	const rawValue = String(value || '').trim();
-	if (!rawValue) return '';
-	const match = rawValue.match(/\d{5}/);
-	return match ? match[0] : rawValue;
+	return String(value || '');
 }
 
 function toJobOrderPayload(formValue) {
@@ -1460,7 +1457,7 @@ export default function JobOrderDetailsPage() {
 										onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
 									/>
 								</FormField>
-								<FormField label="Zip Code" required>
+								<FormField label="Postal Code" required>
 									<input
 										value={form.zipCode}
 										onChange={(e) => setForm((f) => ({ ...f, zipCode: normalizeZipValue(e.target.value) }))}

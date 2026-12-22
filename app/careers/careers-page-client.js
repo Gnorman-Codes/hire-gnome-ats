@@ -125,6 +125,7 @@ function matchesQuickPreset(job, quickPreset) {
 
 export default function CareersPageClient({
 	siteName = 'Hire Gnome ATS',
+	hideClientNames = false,
 	initialJobs = [],
 	heroTitle = 'Find your next placement opportunity.',
 	heroBody = 'Explore active roles across healthcare, technology, and professional services. Apply directly through the listing in under two minutes.'
@@ -221,10 +222,10 @@ export default function CareersPageClient({
 						<span>Open Roles</span>
 						<strong>{jobs.length}</strong>
 					</p>
-					<p>
+					{!hideClientNames && <p>
 						<span>Client Partners</span>
 						<strong>{new Set(jobs.map((job) => job.client?.name).filter(Boolean)).size}</strong>
-					</p>
+					</p>}
 				</div>
 			</header>
 

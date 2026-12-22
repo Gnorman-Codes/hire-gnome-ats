@@ -210,7 +210,7 @@ function formatPlacementType(value) {
 function formatCurrency(currency, value) {
 	const parsed = parseCurrencyInput(value);
 	if (parsed == null) return '-';
-	return `${currency || 'USD'} ${parsed.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+	return `${currency || 'USD'} ${parsed.toLocaleString(currency === 'INR' ? 'en-IN' : undefined, { maximumFractionDigits: 2 })}`;
 }
 
 function formatCompensationSummary(row) {

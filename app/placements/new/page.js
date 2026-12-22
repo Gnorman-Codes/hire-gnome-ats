@@ -352,7 +352,13 @@ function NewPlacementPageContent() {
 						<FormField label="Currency">
 							<select
 								value={form.currency}
-								onChange={(e) => setForm((current) => ({ ...current, currency: e.target.value }))}
+								onChange={(e) => {
+									const currency = e.target.value;
+									setForm((current) => ({ ...current, currency, ...Object.fromEntries(
+										['hourlyRtBillRate', 'hourlyRtPayRate', 'hourlyOtBillRate', 'hourlyOtPayRate', 'dailyBillRate', 'dailyPayRate', 'yearlyCompensation']
+											.map((field) => [field, formatCurrencyInput(current[field], currency)])
+									) }));
+								}}
 							>
 								{[...new Set([...currencies, form.currency])].map((code) => <option key={code} value={code}>{code}</option>)}
 							</select>
@@ -369,7 +375,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												hourlyRtPayRate: formatCurrencyInput(e.target.value)
+												hourlyRtPayRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -382,7 +388,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												hourlyRtBillRate: formatCurrencyInput(e.target.value)
+												hourlyRtBillRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -395,7 +401,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												hourlyOtPayRate: formatCurrencyInput(e.target.value)
+												hourlyOtPayRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -408,7 +414,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												hourlyOtBillRate: formatCurrencyInput(e.target.value)
+												hourlyOtBillRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -425,7 +431,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												dailyPayRate: formatCurrencyInput(e.target.value)
+												dailyPayRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -438,7 +444,7 @@ function NewPlacementPageContent() {
 										onChange={(e) =>
 											setForm((current) => ({
 												...current,
-												dailyBillRate: formatCurrencyInput(e.target.value)
+												dailyBillRate: formatCurrencyInput(e.target.value, form.currency)
 											}))
 										}
 									/>
@@ -454,7 +460,7 @@ function NewPlacementPageContent() {
 									onChange={(e) =>
 										setForm((current) => ({
 											...current,
-											yearlyCompensation: formatCurrencyInput(e.target.value)
+											yearlyCompensation: formatCurrencyInput(e.target.value, form.currency)
 										}))
 									}
 								/>

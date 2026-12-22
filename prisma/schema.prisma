@@ -42,6 +42,7 @@ model SystemSetting {
 	siteTitle         String   @default("Hire Gnome ATS")
 	themeKey          String   @default("navy")
 	careerSiteEnabled Boolean  @default(false)
+	careerHideClientNames Boolean @default(false)
 	clientPortalEnabled Boolean @default(true)
 	careerHeroTitle   String?  @db.Text
 	careerHeroBody    String?  @db.Text

@@ -97,3 +97,8 @@ Advanced search stays additive to the basic list search and can be saved as part
 
 ## Currency
 Administrators can set available ISO currency codes and the default currency in Admin Area > System Settings > Platform. Job orders and placements retain their selected currency, including INR, on the careers page and integration API. INR salaries on the careers page use Indian digit grouping. Existing records keep their currency even if it is removed from the selectable list.
+
+## International postal codes and client privacy
+Job order and client postal codes retain international formats, including six-digit Indian PIN codes and alphanumeric codes. City and state are inferred from the local US ZIP database only for an exact five-digit ZIP. Career applications also accept international postal codes.
+
+Under Admin Area > System Settings > Branding, enable **Hide client names on careers site** to replace client names with Confidential Client in public listings and omit client and contact details from public job data. Structured job postings use the site name as the hiring organization. Review job titles and public descriptions for client-identifying text, which is not automatically removed. Existing installations leave this setting off until enabled.

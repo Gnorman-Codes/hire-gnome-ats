@@ -1,3 +1,5 @@
+import { normalizeCurrencyCode } from '@/lib/currencies';
+import { getSystemSettingRecord } from '@/lib/system-settings';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { offerSchema } from '@/lib/validators';
@@ -101,7 +103,8 @@ async function postOffersHandler(req) {
 
 		const actingUser = await getActingUser(req, { allowFallback: false });
 		const body = await parseJsonBody(req);
-		const parsed = offerSchema.safeParse(body);
+		const setting = await getSystemSettingRecord();
+		const parsed = offerSchema.safeParse({ ...body, currency: body.currency ?? normalizeCurrencyCode(setting?.defaultCurrency) });
 		if (!parsed.success) {
 			return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });
 		}

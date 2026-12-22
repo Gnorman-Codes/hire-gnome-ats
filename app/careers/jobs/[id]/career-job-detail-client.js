@@ -283,9 +283,8 @@ export default function CareerJobDetailClient({ job }) {
 								/>
 							</label>
 							<label>
-								<span>Zip Code *</span>
+								<span>Postal Code *</span>
 								<input
-									inputMode="numeric"
 									value={form.zipCode}
 									onChange={(event) => setForm((current) => ({ ...current, zipCode: event.target.value }))}
 									required

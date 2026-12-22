@@ -96,6 +96,7 @@ export default async function CareersPage() {
 			>
 				<CareersPageClient
 					siteName={siteName}
+				hideClientNames={Boolean(branding.careerHideClientNames)}
 					initialJobs={jobs}
 					heroTitle={branding.careerHeroTitle}
 					heroBody={branding.careerHeroBody}

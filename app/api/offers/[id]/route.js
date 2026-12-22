@@ -200,7 +200,7 @@ async function patchOffers_idHandler(req, { params }) {
 		}
 
 		const body = await parseJsonBody(req);
-		const parsed = offerSchema.safeParse(body);
+		const parsed = offerSchema.safeParse({ ...body, currency: body.currency ?? existing.currency });
 		if (!parsed.success) {
 			return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });
 		}

@@ -35,7 +35,7 @@ function formatCurrency(currency, value) {
 	const currencyCode =
 		typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : 'USD';
 	try {
-		return new Intl.NumberFormat('en-US', {
+		return new Intl.NumberFormat(currencyCode === 'INR' ? 'en-IN' : 'en-US', {
 			style: 'currency',
 			currency: currencyCode,
 			minimumFractionDigits: 0,
@@ -52,6 +52,8 @@ function formatAnnualCurrency(currency, value) {
 
 	const currencyCode =
 		typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : 'USD';
+
+	if (currencyCode === 'INR') return formatCurrency(currencyCode, parsed);
 
 	if (Math.abs(parsed) >= 1000 && Math.abs(parsed) < 1000000) {
 		const thousands = parsed / 1000;

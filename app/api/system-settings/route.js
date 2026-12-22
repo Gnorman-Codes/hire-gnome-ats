@@ -116,6 +116,7 @@ async function parseBody(req) {
 			careerSiteEnabled: formData.has('careerSiteEnabled')
 				? toBoolean(formData.get('careerSiteEnabled'))
 				: undefined,
+			careerHideClientNames: formData.has('careerHideClientNames') ? toBoolean(formData.get('careerHideClientNames')) : undefined,
 			clientPortalEnabled: formData.has('clientPortalEnabled')
 				? toBoolean(formData.get('clientPortalEnabled'))
 				: undefined,
@@ -186,6 +187,7 @@ async function parseBody(req) {
 				siteName: formData.has('siteName'),
 				themeKey: formData.has('themeKey'),
 				careerSiteEnabled: formData.has('careerSiteEnabled'),
+				careerHideClientNames: formData.has('careerHideClientNames'),
 				clientPortalEnabled: formData.has('clientPortalEnabled'),
 				careerHeroTitle: formData.has('careerHeroTitle'),
 				careerHeroBody: formData.has('careerHeroBody'),
@@ -225,6 +227,7 @@ async function parseBody(req) {
 		careerSiteEnabled: hasOwnProperty(body, 'careerSiteEnabled')
 			? Boolean(body?.careerSiteEnabled)
 			: undefined,
+		careerHideClientNames: hasOwnProperty(body, 'careerHideClientNames') ? Boolean(body.careerHideClientNames) : undefined,
 		clientPortalEnabled: hasOwnProperty(body, 'clientPortalEnabled')
 			? Boolean(body?.clientPortalEnabled)
 			: undefined,
@@ -295,6 +298,7 @@ async function parseBody(req) {
 			siteName: hasOwnProperty(body, 'siteName'),
 			themeKey: hasOwnProperty(body, 'themeKey'),
 			careerSiteEnabled: hasOwnProperty(body, 'careerSiteEnabled'),
+			careerHideClientNames: hasOwnProperty(body, 'careerHideClientNames'),
 			clientPortalEnabled: hasOwnProperty(body, 'clientPortalEnabled'),
 			careerHeroTitle: hasOwnProperty(body, 'careerHeroTitle'),
 			careerHeroBody: hasOwnProperty(body, 'careerHeroBody'),
@@ -379,6 +383,7 @@ async function patchSystem_settingsHandler(req) {
 			'siteName',
 			'themeKey',
 			'careerSiteEnabled',
+			'careerHideClientNames',
 			'clientPortalEnabled',
 			'careerHeroTitle',
 			'careerHeroBody',
@@ -428,6 +433,7 @@ async function patchSystem_settingsHandler(req) {
 							input.careerSiteEnabled === undefined
 								? Boolean(existing?.careerSiteEnabled)
 								: Boolean(input.careerSiteEnabled),
+						careerHideClientNames: input.careerHideClientNames === undefined ? Boolean(existing?.careerHideClientNames) : Boolean(input.careerHideClientNames),
 						clientPortalEnabled:
 							input.clientPortalEnabled === undefined
 								? typeof existing?.clientPortalEnabled === 'boolean'
@@ -474,6 +480,7 @@ async function patchSystem_settingsHandler(req) {
 						siteName: nextSiteName,
 						themeKey: nextThemeKey,
 						careerSiteEnabled: Boolean(input.careerSiteEnabled),
+						careerHideClientNames: Boolean(input.careerHideClientNames),
 						clientPortalEnabled:
 							input.clientPortalEnabled === undefined ? true : Boolean(input.clientPortalEnabled),
 						careerHeroTitle: input.careerHeroTitle || null,
@@ -588,6 +595,7 @@ async function patchSystem_settingsHandler(req) {
 		careerSiteEnabled: input.careerSiteEnabled === undefined
 			? Boolean(existing?.careerSiteEnabled)
 			: Boolean(input.careerSiteEnabled),
+		careerHideClientNames: input.careerHideClientNames === undefined ? Boolean(existing?.careerHideClientNames) : Boolean(input.careerHideClientNames),
 		clientPortalEnabled: input.clientPortalEnabled === undefined
 			? typeof existing?.clientPortalEnabled === 'boolean'
 				? existing.clientPortalEnabled
