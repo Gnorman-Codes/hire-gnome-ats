@@ -628,6 +628,10 @@ administer the connection; a compromised integration token should be revoked
 or replaced promptly.
 
 - `GET /api/integrations/v1/companies` provides the read-only company directory.
+- The optional `postalCode` query performs a city/state lookup using the US ZIP
+  database. It accepts exactly five digits, returns `{ "city": "", "state": "" }`
+  when no match is found, and returns HTTP 400 for other formats. This lookup
+  does not restrict the international postal codes stored on records.
 - Send `Authorization: Bearer <token>`. The endpoint applies the configured
   account's role, division, and ownership scope to both companies and contacts.
 - Use `?q=<company name>` to search companies. The response contains

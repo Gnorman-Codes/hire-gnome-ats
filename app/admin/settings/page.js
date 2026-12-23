@@ -17,10 +17,13 @@ const initialForm = {
 	siteName: '',
 	themeKey: DEFAULT_THEME_KEY,
 	careerSiteEnabled: false,
+	careerHideClientNames: false,
 	clientPortalEnabled: true,
 	careerHeroTitle: '',
 	careerHeroBody: '',
 	apiErrorLogRetentionDays: '90',
+	availableCurrencies: 'USD, CAD, INR',
+	defaultCurrency: 'USD',
 	removeLogo: false,
 	googleMapsApiKey: '',
 	openAiApiKey: '',
@@ -187,11 +190,12 @@ export default function AdminSettingsPage() {
 			|| String(form.siteName || '').trim() !== String(savedForm.siteName || '').trim()
 			|| String(form.themeKey || '').trim() !== String(savedForm.themeKey || '').trim()
 			|| Boolean(form.careerSiteEnabled) !== Boolean(savedForm.careerSiteEnabled)
+			|| Boolean(form.careerHideClientNames) !== Boolean(savedForm.careerHideClientNames)
 			|| Boolean(form.clientPortalEnabled) !== Boolean(savedForm.clientPortalEnabled)
 			|| String(form.careerHeroTitle || '').trim() !== String(savedForm.careerHeroTitle || '').trim()
 			|| String(form.careerHeroBody || '').trim() !== String(savedForm.careerHeroBody || '').trim(),
 		[
-			form.careerSiteEnabled,
+			form.careerSiteEnabled, form.careerHideClientNames, savedForm.careerHideClientNames,
 			form.careerHeroBody,
 			form.careerHeroTitle,
 			form.clientPortalEnabled,
@@ -209,7 +213,9 @@ export default function AdminSettingsPage() {
 	);
 	const platformDirty = useMemo(
 		() =>
-			String(form.apiErrorLogRetentionDays || '') !== String(savedForm.apiErrorLogRetentionDays || '')
+			String(form.availableCurrencies || '') !== String(savedForm.availableCurrencies || '')
+			|| String(form.defaultCurrency || '') !== String(savedForm.defaultCurrency || '')
+			|| String(form.apiErrorLogRetentionDays || '') !== String(savedForm.apiErrorLogRetentionDays || '')
 			|| String(form.bullhornUsername || '') !== String(savedForm.bullhornUsername || '')
 			|| String(form.bullhornPassword || '') !== String(savedForm.bullhornPassword || '')
 			|| String(form.bullhornClientId || '') !== String(savedForm.bullhornClientId || '')
@@ -236,6 +242,7 @@ export default function AdminSettingsPage() {
 				)
 			),
 		[
+			form.availableCurrencies, form.defaultCurrency, savedForm.availableCurrencies, savedForm.defaultCurrency,
 			form.apiErrorLogRetentionDays,
 			form.googleMapsApiKey,
 			form.objectStorageAccessKeyId,
@@ -293,12 +300,15 @@ export default function AdminSettingsPage() {
 				data.careerSiteEnabled,
 				toBooleanFlag(fallback.careerSiteEnabled, false)
 			),
+			careerHideClientNames: toBooleanFlag(data.careerHideClientNames, Boolean(fallback.careerHideClientNames)),
 			clientPortalEnabled: toBooleanFlag(
 				data.clientPortalEnabled,
 				toBooleanFlag(fallback.clientPortalEnabled, true)
 			),
 			careerHeroTitle: data.careerHeroTitle ?? fallback.careerHeroTitle ?? '',
 			careerHeroBody: data.careerHeroBody ?? fallback.careerHeroBody ?? '',
+			availableCurrencies: Array.isArray(data.availableCurrencies) ? data.availableCurrencies.join(', ') : fallback.availableCurrencies,
+			defaultCurrency: data.defaultCurrency || fallback.defaultCurrency,
 			apiErrorLogRetentionDays: String(data.apiErrorLogRetentionDays || fallback.apiErrorLogRetentionDays || 90),
 			removeLogo: false,
 			googleMapsApiKey: data.googleMapsApiKey ?? integrationFallback.googleMapsApiKey ?? '',
@@ -341,6 +351,7 @@ export default function AdminSettingsPage() {
 		payload.set('siteName', form.siteName);
 		payload.set('themeKey', form.themeKey);
 		payload.set('careerSiteEnabled', form.careerSiteEnabled ? 'true' : 'false');
+		payload.set('careerHideClientNames', form.careerHideClientNames ? 'true' : 'false');
 		payload.set('clientPortalEnabled', form.clientPortalEnabled ? 'true' : 'false');
 		payload.set('careerHeroTitle', form.careerHeroTitle);
 		payload.set('careerHeroBody', form.careerHeroBody);
@@ -400,6 +411,8 @@ export default function AdminSettingsPage() {
 
 		setPlatformSaving(true);
 		const payload = new FormData();
+		payload.set('availableCurrencies', form.availableCurrencies);
+		payload.set('defaultCurrency', form.defaultCurrency);
 		payload.set('apiErrorLogRetentionDays', form.apiErrorLogRetentionDays || '90');
 		if (!managedIntegrations) {
 			payload.set('googleMapsApiKey', form.googleMapsApiKey);
@@ -781,6 +794,19 @@ export default function AdminSettingsPage() {
 									<input
 										type="checkbox"
 										className="switch-input"
+										checked={form.careerHideClientNames}
+										onChange={(event) => setForm((current) => ({ ...current, careerHideClientNames: event.target.checked }))}
+									/>
+									<span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+									<span className="switch-copy">
+										<span className="switch-label">Hide client names on careers site</span>
+										<span className="switch-hint">Shows Confidential Client and omits client and contact details from public job data. Review job descriptions for identifying information.</span>
+									</span>
+								</label>
+								<label className="switch-field">
+									<input
+										type="checkbox"
+										className="switch-input"
 										checked={form.clientPortalEnabled}
 										onChange={(event) =>
 											setForm((current) => ({ ...current, clientPortalEnabled: event.target.checked }))
@@ -818,7 +844,14 @@ export default function AdminSettingsPage() {
 								</section>
 							) : null}
 							<section className="form-section">
-								<h4>{managedIntegrations ? 'Platform Operations' : 'Integrations'}</h4>
+								<h4>Currency</h4>
+                                <FormField label="Available currencies" hint="Comma-separated ISO currency codes, for example USD, CAD, INR.">
+                                  <input value={form.availableCurrencies} onChange={(event) => setForm((current) => ({ ...current, availableCurrencies: event.target.value }))} disabled={demoMode} />
+                                </FormField>
+                                <FormField label="Default currency" hint="Must be included in the available currencies list.">
+                                  <input value={form.defaultCurrency} onChange={(event) => setForm((current) => ({ ...current, defaultCurrency: event.target.value.toUpperCase() }))} disabled={demoMode} maxLength={3} />
+                                </FormField>
+                                <h4>{managedIntegrations ? 'Platform Operations' : 'Integrations'}</h4>
 								{demoMode ? (
 									<p className="panel-subtext">Demo mode is enabled. Integration settings are read-only here.</p>
 								) : null}

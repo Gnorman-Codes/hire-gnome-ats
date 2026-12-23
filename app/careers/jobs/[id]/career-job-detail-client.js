@@ -1,5 +1,7 @@
 'use client';
 
+import { formatCurrencyRange } from '@/lib/currencies';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BriefcaseBusiness, Building2, MapPin } from 'lucide-react';
@@ -55,24 +57,6 @@ function loadStoredApplyForm() {
 	} catch {
 		return initialForm;
 	}
-}
-
-function formatCurrencyRange(min, max, currency = 'USD') {
-	const hasMin = Number.isFinite(Number(min));
-	const hasMax = Number.isFinite(Number(max));
-	if (!hasMin && !hasMax) return 'Compensation discussed during interview.';
-
-	const formatter = new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: currency === 'CAD' ? 'CAD' : 'USD',
-		maximumFractionDigits: 0
-	});
-
-	if (hasMin && hasMax) {
-		return `${formatter.format(Number(min))} - ${formatter.format(Number(max))}`;
-	}
-	if (hasMin) return `${formatter.format(Number(min))}+`;
-	return `Up to ${formatter.format(Number(max))}`;
 }
 
 function formatDate(value) {
@@ -299,9 +283,8 @@ export default function CareerJobDetailClient({ job }) {
 								/>
 							</label>
 							<label>
-								<span>Zip Code *</span>
+								<span>Postal Code *</span>
 								<input
-									inputMode="numeric"
 									value={form.zipCode}
 									onChange={(event) => setForm((current) => ({ ...current, zipCode: event.target.value }))}
 									required

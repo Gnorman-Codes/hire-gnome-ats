@@ -1,3 +1,4 @@
+import { normalizeCurrencyCode } from '@/lib/currencies';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jobOrderSchema } from '@/lib/validators';
@@ -177,7 +178,7 @@ async function postJob_ordersHandler(req) {
 		const systemSetting = await getSystemSettingRecord();
 		const careerSiteEnabled = Boolean(systemSetting?.careerSiteEnabled);
 		const body = await parseJsonBody(req);
-		const parsed = jobOrderSchema.safeParse(body);
+		const parsed = jobOrderSchema.safeParse({ ...body, currency: body.currency ?? normalizeCurrencyCode(systemSetting?.defaultCurrency) });
 
 		if (!parsed.success) {
 			return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });

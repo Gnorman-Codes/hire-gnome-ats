@@ -34,8 +34,7 @@ const initialForm = {
 };
 
 function normalizeZipFromPlace(postalCode) {
-	const match = String(postalCode || '').match(/\d{5}/);
-	return match ? match[0] : '';
+	return String(postalCode || '').trim();
 }
 
 function NewClientsPageContent() {
@@ -294,7 +293,7 @@ function NewClientsPageContent() {
 									onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
 								/>
 							</FormField>
-							<FormField label="Zip Code" required>
+							<FormField label="Postal Code" required>
 								<input
 									value={form.zipCode}
 									onChange={(e) => setForm((f) => ({ ...f, zipCode: e.target.value }))}

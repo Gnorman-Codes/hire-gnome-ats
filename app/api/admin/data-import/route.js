@@ -1,3 +1,4 @@
+import { normalizeCurrencyCode as normalizeSupportedCurrencyCode } from '@/lib/currencies';
 import JSZip from 'jszip';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -223,10 +224,6 @@ function normalizeLookupKey(value) {
 function normalizeZipCode(value) {
 	const raw = toTrimmedString(value);
 	if (!raw) return null;
-	const digits = raw.replace(/\D/g, '');
-	if (digits.length >= 5) {
-		return digits.slice(0, 5);
-	}
 	return raw;
 }
 
@@ -604,9 +601,7 @@ function normalizeEmploymentTypeValue(value) {
 }
 
 function normalizeCurrencyCode(value) {
-	const normalized = String(value || '').trim().toUpperCase();
-	if (normalized === 'CAD') return 'CAD';
-	return 'USD';
+	return value == null || String(value).trim() === '' ? null : normalizeSupportedCurrencyCode(value);
 }
 
 function mapBullhornClientRow(row, context = {}) {
@@ -2664,6 +2659,8 @@ function resolveTargetIdFromSource({
 }
 
 async function importData(tx, data, actingUser) {
+	const systemSetting = await tx.systemSetting.findFirst({ orderBy: { id: 'asc' }, select: { defaultCurrency: true } });
+	const defaultCurrency = normalizeSupportedCurrencyCode(systemSetting?.defaultCurrency);
 	const summary = {
 		created: {
 			customFieldDefinitions: 0,
@@ -3597,7 +3594,7 @@ async function importData(tx, data, actingUser) {
 		if (recordId) {
 			existing = await tx.jobOrder.findUnique({
 				where: { recordId },
-				select: { id: true, recordId: true }
+				select: { id: true, recordId: true, currency: true }
 			});
 			if (existing) matchReason = 'record_id';
 		}
@@ -3607,7 +3604,7 @@ async function importData(tx, data, actingUser) {
 					clientId,
 					title
 				},
-				select: { id: true, recordId: true }
+				select: { id: true, recordId: true, currency: true }
 			});
 			if (existing) matchReason = 'client_title';
 		}
@@ -3623,7 +3620,7 @@ async function importData(tx, data, actingUser) {
 			status: toJobOrderStatusValue(row?.status),
 			employmentType: toTrimmedString(row?.employmentType),
 			openings: openings && openings > 0 ? openings : 1,
-			currency: normalizeCurrencyCode(row?.currency),
+			currency: normalizeCurrencyCode(row?.currency) || existing?.currency || defaultCurrency,
 			salaryMin: toOptionalNumber(row?.salaryMin),
 			salaryMax: toOptionalNumber(row?.salaryMax),
 			publishToCareerSite: parseBooleanFlag(row?.publishToCareerSite),
@@ -3876,13 +3873,13 @@ async function importData(tx, data, actingUser) {
 		const recordId = toTrimmedString(row?.recordId) || createRecordId('Offer');
 		const existing = await tx.offer.findUnique({
 			where: { recordId },
-			select: { id: true }
+			select: { id: true, currency: true }
 		});
 		const payload = {
 			status: toTrimmedString(row?.status) || 'planned',
 			placementType: toTrimmedString(row?.placementType) || 'temp',
 			compensationType: toTrimmedString(row?.compensationType) || 'hourly',
-			currency: toTrimmedString(row?.currency) || 'USD',
+			currency: normalizeCurrencyCode(row?.currency) || existing?.currency || defaultCurrency,
 			offeredOn: toOptionalDate(row?.offeredOn),
 			expectedJoinDate: toOptionalDate(row?.expectedJoinDate),
 			endDate: toOptionalDate(row?.endDate),

@@ -1,5 +1,8 @@
 'use client';
 
+import useCurrencies from '@/app/hooks/use-currencies';
+import { normalizeCurrencyCode } from '@/lib/currencies';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -45,7 +48,6 @@ import { fetchLookupOptionById } from '@/lib/lookup-client';
 import { toBooleanFlag } from '@/lib/boolean-flag';
 import { buildJobOrderTimeline } from '@/lib/activity-timeline';
 
-const JOB_ORDER_CURRENCIES = ['USD', 'CAD'];
 
 const initialForm = {
 	title: '',
@@ -126,7 +128,7 @@ function formatClientFeedbackLabel(value) {
 function toForm(row) {
 	if (!row) return initialForm;
 	const employmentType = JOB_ORDER_EMPLOYMENT_TYPES.includes(row.employmentType) ? row.employmentType : '';
-	const currency = JOB_ORDER_CURRENCIES.includes(row.currency) ? row.currency : 'USD';
+	const currency = normalizeCurrencyCode(row.currency);
 
 	return {
 		title: row.title || '',
@@ -163,14 +165,11 @@ function toSalaryPayloadValue(value) {
 }
 
 function normalizeZipValue(value) {
-	const rawValue = String(value || '').trim();
-	if (!rawValue) return '';
-	const match = rawValue.match(/\d{5}/);
-	return match ? match[0] : rawValue;
+	return String(value || '');
 }
 
 function toJobOrderPayload(formValue) {
-	const currency = JOB_ORDER_CURRENCIES.includes(formValue.currency) ? formValue.currency : 'USD';
+	const currency = normalizeCurrencyCode(formValue.currency);
 	return {
 		...formValue,
 		status: toJobOrderStatusValue(formValue.status),
@@ -196,6 +195,7 @@ export default function JobOrderDetailsPage() {
 	const [careerSiteEnabled, setCareerSiteEnabled] = useState(false);
 	const [clientPortalEnabled, setClientPortalEnabled] = useState(true);
 	const [aiAvailable, setAiAvailable] = useState(false);
+	const { currencies } = useCurrencies();
 	const [form, setForm] = useState(initialForm);
 	const [submissionForm, setSubmissionForm] = useState(initialSubmissionForm);
 	const [loading, setLoading] = useState(true);
@@ -1457,7 +1457,7 @@ export default function JobOrderDetailsPage() {
 										onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
 									/>
 								</FormField>
-								<FormField label="Zip Code" required>
+								<FormField label="Postal Code" required>
 									<input
 										value={form.zipCode}
 										onChange={(e) => setForm((f) => ({ ...f, zipCode: normalizeZipValue(e.target.value) }))}
@@ -1495,9 +1495,7 @@ export default function JobOrderDetailsPage() {
 									<select
 										value={form.currency}
 										onChange={(e) => {
-											const nextCurrency = JOB_ORDER_CURRENCIES.includes(e.target.value)
-												? e.target.value
-												: 'USD';
+											const nextCurrency = normalizeCurrencyCode(e.target.value);
 											setForm((current) => ({
 												...current,
 												currency: nextCurrency,
@@ -1506,8 +1504,7 @@ export default function JobOrderDetailsPage() {
 											}));
 										}}
 									>
-										<option value="USD">USD</option>
-										<option value="CAD">CAD</option>
+										{[...new Set([...currencies, form.currency])].map((code) => <option key={code} value={code}>{code}</option>)}
 									</select>
 								</FormField>
 								<FormField label="Salary Min">

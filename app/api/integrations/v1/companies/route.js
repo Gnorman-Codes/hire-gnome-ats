@@ -36,7 +36,7 @@ export async function GET(request) {
 	const postalCode = params.get('postalCode');
 	const contactsAfter = params.get('contactsAfter');
 	if (postalCode !== null) {
-		if (!/^\d{5}$/.test(postalCode)) return error('Enter a five-digit ZIP code.', 400);
+		if (!/^\d{5}$/.test(postalCode)) return error('Enter a five-digit US ZIP code.', 400);
 		const { city, state } = await withInferredCityStateFromZip(prisma, { zipCode: postalCode });
 		return NextResponse.json({ city: city || '', state: state || '' }, { headers });
 	}

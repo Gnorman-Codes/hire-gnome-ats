@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { DEFAULT_CURRENCIES, normalizeCurrencyCode, parseCurrencyList } from '@/lib/currencies';
 import { getHostedTrialStatus } from '@/lib/hosted-trial';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
@@ -115,6 +116,7 @@ async function parseBody(req) {
 			careerSiteEnabled: formData.has('careerSiteEnabled')
 				? toBoolean(formData.get('careerSiteEnabled'))
 				: undefined,
+			careerHideClientNames: formData.has('careerHideClientNames') ? toBoolean(formData.get('careerHideClientNames')) : undefined,
 			clientPortalEnabled: formData.has('clientPortalEnabled')
 				? toBoolean(formData.get('clientPortalEnabled'))
 				: undefined,
@@ -127,6 +129,8 @@ async function parseBody(req) {
 			apiErrorLogRetentionDays: formData.has('apiErrorLogRetentionDays')
 				? asTrimmedString(formData.get('apiErrorLogRetentionDays'))
 				: undefined,
+			availableCurrencies: formData.has('availableCurrencies') ? asTrimmedString(formData.get('availableCurrencies')) : undefined,
+			defaultCurrency: formData.has('defaultCurrency') ? asTrimmedString(formData.get('defaultCurrency')) : undefined,
 			removeLogo: toBoolean(formData.get('removeLogo')),
 			logoFile,
 			googleMapsApiKey: formData.has('googleMapsApiKey')
@@ -183,10 +187,13 @@ async function parseBody(req) {
 				siteName: formData.has('siteName'),
 				themeKey: formData.has('themeKey'),
 				careerSiteEnabled: formData.has('careerSiteEnabled'),
+				careerHideClientNames: formData.has('careerHideClientNames'),
 				clientPortalEnabled: formData.has('clientPortalEnabled'),
 				careerHeroTitle: formData.has('careerHeroTitle'),
 				careerHeroBody: formData.has('careerHeroBody'),
 				apiErrorLogRetentionDays: formData.has('apiErrorLogRetentionDays'),
+				availableCurrencies: formData.has('availableCurrencies'),
+				defaultCurrency: formData.has('defaultCurrency'),
 				removeLogo: formData.has('removeLogo'),
 				logoFile: Boolean(logoFile),
 				googleMapsApiKey: formData.has('googleMapsApiKey'),
@@ -220,6 +227,7 @@ async function parseBody(req) {
 		careerSiteEnabled: hasOwnProperty(body, 'careerSiteEnabled')
 			? Boolean(body?.careerSiteEnabled)
 			: undefined,
+		careerHideClientNames: hasOwnProperty(body, 'careerHideClientNames') ? Boolean(body.careerHideClientNames) : undefined,
 		clientPortalEnabled: hasOwnProperty(body, 'clientPortalEnabled')
 			? Boolean(body?.clientPortalEnabled)
 			: undefined,
@@ -232,6 +240,8 @@ async function parseBody(req) {
 		apiErrorLogRetentionDays: hasOwnProperty(body, 'apiErrorLogRetentionDays')
 			? asTrimmedString(body?.apiErrorLogRetentionDays)
 			: undefined,
+		availableCurrencies: hasOwnProperty(body, 'availableCurrencies') ? body.availableCurrencies : undefined,
+		defaultCurrency: hasOwnProperty(body, 'defaultCurrency') ? asTrimmedString(body.defaultCurrency) : undefined,
 		removeLogo: toBoolean(body?.removeLogo),
 		logoFile: null,
 		googleMapsApiKey: hasOwnProperty(body, 'googleMapsApiKey')
@@ -288,10 +298,13 @@ async function parseBody(req) {
 			siteName: hasOwnProperty(body, 'siteName'),
 			themeKey: hasOwnProperty(body, 'themeKey'),
 			careerSiteEnabled: hasOwnProperty(body, 'careerSiteEnabled'),
+			careerHideClientNames: hasOwnProperty(body, 'careerHideClientNames'),
 			clientPortalEnabled: hasOwnProperty(body, 'clientPortalEnabled'),
 			careerHeroTitle: hasOwnProperty(body, 'careerHeroTitle'),
 			careerHeroBody: hasOwnProperty(body, 'careerHeroBody'),
 			apiErrorLogRetentionDays: hasOwnProperty(body, 'apiErrorLogRetentionDays'),
+			availableCurrencies: hasOwnProperty(body, 'availableCurrencies'),
+			defaultCurrency: hasOwnProperty(body, 'defaultCurrency'),
 			removeLogo: hasOwnProperty(body, 'removeLogo'),
 			logoFile: false,
 			googleMapsApiKey: hasOwnProperty(body, 'googleMapsApiKey'),
@@ -370,6 +383,7 @@ async function patchSystem_settingsHandler(req) {
 			'siteName',
 			'themeKey',
 			'careerSiteEnabled',
+			'careerHideClientNames',
 			'clientPortalEnabled',
 			'careerHeroTitle',
 			'careerHeroBody',
@@ -419,6 +433,7 @@ async function patchSystem_settingsHandler(req) {
 							input.careerSiteEnabled === undefined
 								? Boolean(existing?.careerSiteEnabled)
 								: Boolean(input.careerSiteEnabled),
+						careerHideClientNames: input.careerHideClientNames === undefined ? Boolean(existing?.careerHideClientNames) : Boolean(input.careerHideClientNames),
 						clientPortalEnabled:
 							input.clientPortalEnabled === undefined
 								? typeof existing?.clientPortalEnabled === 'boolean'
@@ -465,6 +480,7 @@ async function patchSystem_settingsHandler(req) {
 						siteName: nextSiteName,
 						themeKey: nextThemeKey,
 						careerSiteEnabled: Boolean(input.careerSiteEnabled),
+						careerHideClientNames: Boolean(input.careerHideClientNames),
 						clientPortalEnabled:
 							input.clientPortalEnabled === undefined ? true : Boolean(input.clientPortalEnabled),
 						careerHeroTitle: input.careerHeroTitle || null,
@@ -565,13 +581,21 @@ async function patchSystem_settingsHandler(req) {
 		});
 	}
 
+	const currencies = input.availableCurrencies === undefined ? (parseCurrencyList(existing?.availableCurrencies) || DEFAULT_CURRENCIES) : parseCurrencyList(input.availableCurrencies);
+	const defaultCurrency = input.defaultCurrency === undefined ? normalizeCurrencyCode(existing?.defaultCurrency) : String(input.defaultCurrency).trim().toUpperCase();
+	if (!currencies || !currencies.includes(defaultCurrency)) {
+		return NextResponse.json({ error: 'Enter valid ISO currency codes and include the default currency in the list.' }, { status: 400 });
+	}
 	const shouldClearLogo = input.removeLogo && !uploadedLogo;
 	const nextData = {
+		availableCurrencies: currencies.join(','),
+		defaultCurrency,
 		siteName: nextSiteName,
 		themeKey: nextThemeKey,
 		careerSiteEnabled: input.careerSiteEnabled === undefined
 			? Boolean(existing?.careerSiteEnabled)
 			: Boolean(input.careerSiteEnabled),
+		careerHideClientNames: input.careerHideClientNames === undefined ? Boolean(existing?.careerHideClientNames) : Boolean(input.careerHideClientNames),
 		clientPortalEnabled: input.clientPortalEnabled === undefined
 			? typeof existing?.clientPortalEnabled === 'boolean'
 				? existing.clientPortalEnabled

@@ -1,6 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import useCurrencies from '@/app/hooks/use-currencies';
+import { normalizeCurrencyCode } from '@/lib/currencies';
+
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import LookupTypeaheadSelect from '@/app/components/lookup-typeahead-select';
@@ -19,7 +22,6 @@ import { fetchLookupOptionById } from '@/lib/lookup-client';
 import { fetchUnassignedDivisionOption } from '@/lib/default-division-client';
 import { toBooleanFlag } from '@/lib/boolean-flag';
 
-const JOB_ORDER_CURRENCIES = ['USD', 'CAD'];
 
 const initialForm = {
 	title: '',
@@ -52,14 +54,11 @@ function toSalaryPayloadValue(value) {
 }
 
 function normalizeZipValue(value) {
-	const rawValue = String(value || '').trim();
-	if (!rawValue) return '';
-	const match = rawValue.match(/\d{5}/);
-	return match ? match[0] : rawValue;
+	return String(value || '');
 }
 
 function toJobOrderPayload(formValue) {
-	const currency = JOB_ORDER_CURRENCIES.includes(formValue.currency) ? formValue.currency : 'USD';
+	const currency = normalizeCurrencyCode(formValue.currency);
 	return {
 		...formValue,
 		currency,
@@ -89,12 +88,26 @@ function NewJobOrdersPageContent() {
 	const [selectedClientDivisionId, setSelectedClientDivisionId] = useState(null);
 	const [presetClientDivisionId, setPresetClientDivisionId] = useState(null);
 	const [careerSiteEnabled, setCareerSiteEnabled] = useState(false);
+	const { currencies, defaultCurrency, loaded: currenciesLoaded } = useCurrencies();
 	const [form, setForm] = useState(initialForm);
 	const [customFieldDefinitions, setCustomFieldDefinitions] = useState([]);
 	const [error, setError] = useState('');
 	const [saving, setSaving] = useState(false);
 	const toast = useToast();
-	const { markAsClean } = useUnsavedChangesGuard(form);
+	const { isDirty, markAsClean } = useUnsavedChangesGuard(form);
+	const currencyDefaultApplied = useRef(false);
+
+	useEffect(() => {
+		if (!currenciesLoaded || currencyDefaultApplied.current) return;
+		currencyDefaultApplied.current = true;
+		setForm((current) => {
+			if (current.currency !== 'USD') return current;
+			const next = { ...current, currency: defaultCurrency };
+			if (!isDirty) markAsClean(next);
+			return next;
+		});
+	}, [currenciesLoaded, defaultCurrency, isDirty, markAsClean]);
+
 	const isAdmin = actingUser?.role === 'ADMINISTRATOR';
 
 	const ownerLookupParams = useMemo(
@@ -505,7 +518,7 @@ function NewJobOrdersPageContent() {
 									onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
 								/>
 							</FormField>
-							<FormField label="Zip Code" required>
+							<FormField label="Postal Code" required>
 								<input
 									value={form.zipCode}
 									onChange={(e) => setForm((f) => ({ ...f, zipCode: normalizeZipValue(e.target.value) }))}
@@ -536,9 +549,7 @@ function NewJobOrdersPageContent() {
 								<select
 									value={form.currency}
 									onChange={(e) => {
-										const nextCurrency = JOB_ORDER_CURRENCIES.includes(e.target.value)
-											? e.target.value
-											: 'USD';
+										const nextCurrency = normalizeCurrencyCode(e.target.value);
 										setForm((current) => ({
 											...current,
 											currency: nextCurrency,
@@ -547,8 +558,7 @@ function NewJobOrdersPageContent() {
 										}));
 									}}
 								>
-									<option value="USD">USD</option>
-									<option value="CAD">CAD</option>
+									{[...new Set([...currencies, form.currency])].map((code) => <option key={code} value={code}>{code}</option>)}
 								</select>
 							</FormField>
 							<FormField label="Salary Min">

@@ -1,5 +1,7 @@
 'use client';
 
+import { formatCurrencyRange } from '@/lib/currencies';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -8,24 +10,6 @@ import { BriefcaseBusiness, Building2, ChevronLeft, ChevronRight, MapPin, Search
 const PAGE_SIZE_STORAGE_KEY = 'hg-list-page-size';
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-
-function formatCurrencyRange(min, max, currency = 'USD') {
-	const hasMin = Number.isFinite(Number(min));
-	const hasMax = Number.isFinite(Number(max));
-	if (!hasMin && !hasMax) return 'Compensation discussed during interview.';
-
-	const formatter = new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: currency === 'CAD' ? 'CAD' : 'USD',
-		maximumFractionDigits: 0
-	});
-
-	if (hasMin && hasMax) {
-		return `${formatter.format(Number(min))} - ${formatter.format(Number(max))}`;
-	}
-	if (hasMin) return `${formatter.format(Number(min))}+`;
-	return `Up to ${formatter.format(Number(max))}`;
-}
 
 function formatDate(value) {
 	if (!value) return 'Recently posted';
@@ -141,6 +125,7 @@ function matchesQuickPreset(job, quickPreset) {
 
 export default function CareersPageClient({
 	siteName = 'Hire Gnome ATS',
+	hideClientNames = false,
 	initialJobs = [],
 	heroTitle = 'Find your next placement opportunity.',
 	heroBody = 'Explore active roles across healthcare, technology, and professional services. Apply directly through the listing in under two minutes.'
@@ -237,10 +222,10 @@ export default function CareersPageClient({
 						<span>Open Roles</span>
 						<strong>{jobs.length}</strong>
 					</p>
-					<p>
+					{!hideClientNames && <p>
 						<span>Client Partners</span>
 						<strong>{new Set(jobs.map((job) => job.client?.name).filter(Boolean)).size}</strong>
-					</p>
+					</p>}
 				</div>
 			</header>
 

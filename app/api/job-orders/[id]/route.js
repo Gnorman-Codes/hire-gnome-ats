@@ -216,7 +216,7 @@ async function patchJob_orders_idHandler(req, { params }) {
 		}
 
 		const body = await parseJsonBody(req);
-		const parsed = jobOrderSchema.safeParse(body);
+		const parsed = jobOrderSchema.safeParse({ ...body, currency: body.currency ?? existing.currency });
 		if (!parsed.success) {
 			const flattenedError = parsed.error.flatten();
 			return NextResponse.json(
