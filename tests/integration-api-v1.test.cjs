@@ -142,6 +142,11 @@ test('Phase 1 API workflow respects scope, survives duplicate requests, and reco
 		return fetch(new URL(`/api/integrations/v1/companies${suffix}`, app), { headers: { Authorization: `Bearer ${token}` } });
 	}
 	assert.equal((await directory(limited.token, `?recordId=${client.recordId}`)).status, 200);
+	const usPostalLookup = await directory(limited.token, '?postalCode=10001');
+	assert.equal(usPostalLookup.status, 200);
+	const unsupportedPostalLookup = await directory(limited.token, '?postalCode=700001');
+	assert.equal(unsupportedPostalLookup.status, 400);
+	assert.match(JSON.stringify(await unsupportedPostalLookup.json()), /five-digit US ZIP/);
 	assert.equal((await directory(limited.token, `?recordId=CLI-OTHER-${tag}`)).status, 404);
 	await prisma.user.update({ where: { id: director.id }, data: { role: 'ADMINISTRATOR' } });
 	assert.equal((await directory(limited.token)).status, 403, 'Promotion must not broaden an existing token');

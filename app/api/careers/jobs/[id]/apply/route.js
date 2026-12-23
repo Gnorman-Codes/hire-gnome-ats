@@ -53,7 +53,7 @@ const careerApplicationSchema = z.object({
 			message: 'Enter a valid email address.'
 		}),
 	mobile: z.string().trim().min(1, 'Mobile phone is required.'),
-	zipCode: z.string().trim().min(1, 'Zip code is required.'),
+	zipCode: z.string().trim().min(1, 'Postal code is required.'),
 	currentJobTitle: z.string().trim().min(1, 'Current job title is required.'),
 	currentEmployer: z.string().trim().min(1, 'Current employer is required.'),
 	linkedinUrl: optionalUrl
@@ -74,7 +74,7 @@ function buildWebApplicationCandidateNoteContent({ jobOrderTitle, application, n
 		`Applied At: ${new Date().toISOString()}`,
 		`Email: ${asTrimmedString(normalizedEmail) || '-'}`,
 		`Mobile: ${asTrimmedString(application.mobile) || '-'}`,
-		`Zip Code: ${asTrimmedString(application.zipCode) || '-'}`,
+		`Postal Code: ${asTrimmedString(application.zipCode) || '-'}`,
 		`Current Title: ${asTrimmedString(application.currentJobTitle) || '-'}`,
 		`Current Employer: ${asTrimmedString(application.currentEmployer) || '-'}`,
 		`LinkedIn: ${asTrimmedString(application.linkedinUrl) || '-'}`,
@@ -122,7 +122,7 @@ function buildCareerSiteApplicationOwnerEmail({
 		`Candidate: ${safeApplicantName}`,
 		`Email: ${asTrimmedString(normalizedEmail) || '-'}`,
 		`Mobile: ${asTrimmedString(application.mobile) || '-'}`,
-		`Zip Code: ${asTrimmedString(application.zipCode) || '-'}`,
+		`Postal Code: ${asTrimmedString(application.zipCode) || '-'}`,
 		`Current Title: ${asTrimmedString(application.currentJobTitle) || '-'}`,
 		`Current Employer: ${asTrimmedString(application.currentEmployer) || '-'}`,
 		`LinkedIn: ${offeredLinkedin}`,
@@ -154,7 +154,7 @@ function buildCareerSiteApplicationOwnerEmail({
 			}</li>
 			<li><strong>Email:</strong> ${escapeHtml(asTrimmedString(normalizedEmail) || '-')}</li>
 			<li><strong>Mobile:</strong> ${escapeHtml(asTrimmedString(application.mobile) || '-')}</li>
-			<li><strong>Zip Code:</strong> ${escapeHtml(asTrimmedString(application.zipCode) || '-')}</li>
+			<li><strong>Postal Code:</strong> ${escapeHtml(asTrimmedString(application.zipCode) || '-')}</li>
 			<li><strong>Current Title:</strong> ${escapeHtml(asTrimmedString(application.currentJobTitle) || '-')}</li>
 			<li><strong>Current Employer:</strong> ${escapeHtml(asTrimmedString(application.currentEmployer) || '-')}</li>
 			<li><strong>LinkedIn:</strong> ${escapeHtml(offeredLinkedin)}</li>
